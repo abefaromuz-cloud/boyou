@@ -1,0 +1,13 @@
+{
+  "name": "boyou-shop",
+  "version": "1.0.0",
+  "description": "BOYOU 博友 — интернет-магазин: каталог, корзина, оптовые скидки, онлайн-оплата, админ-панель",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}
