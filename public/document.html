@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документ — BOYOU 博友</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --red:#D50000; --line:#d8dade; --muted:#6b7280; --text:#1c2024; }
+  *{box-sizing:border-box;}
+  body{ font-family:'Inter',sans-serif; color:var(--text); margin:0; background:#f4f5f7; }
+  .toolbar{ background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; }
+  .toolbar .btn{ font-family:var(--mono); font-size:12px; padding:8px 16px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; margin-left:8px; }
+  .toolbar .btn.primary{ background:var(--red); border-color:var(--red); color:#fff; }
+  .doc-wrap{ max-width:800px; margin:24px auto; background:#fff; padding:40px; border:1px solid var(--line); }
+  .warn-banner{ background:#fff3cd; border:1px solid #ffdf7e; color:#7a5c07; padding:12px 16px; border-radius:8px; font-size:12.5px; margin-bottom:24px; }
+  h1{ font-size:18px; text-align:center; margin:0 0 4px; }
+  .doc-num{ text-align:center; font-size:13px; color:var(--muted); margin-bottom:24px; }
+  .parties{ display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px; font-size:12.5px; }
+  .parties b{ display:block; margin-bottom:6px; font-size:12px; color:var(--muted); text-transform:uppercase; }
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; margin-bottom:16px; }
+  th,td{ border:1px solid var(--line); padding:8px 10px; text-align:left; }
+  th{ background:#f8f8f9; font-weight:600; }
+  td.num{ text-align:right; }
+  .totals{ text-align:right; font-size:13px; margin-bottom:26px; }
+  .totals .grand{ font-weight:700; font-size:15px; }
+  .sign-row{ display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-top:40px; font-size:12.5px; }
+  .sign-line{ border-bottom:1px solid #333; margin:30px 0 4px; }
+  .meta-row{ display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:16px; }
+  @media print{ .toolbar{ display:none; } .doc-wrap{ border:none; margin:0; } body{ background:#fff; } }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span style="font-family:var(--mono); font-size:12px; color:var(--muted);">← <a href="/account.html" style="color:var(--muted);">Личный кабинет</a></span>
+  <div>
+    <button class="btn" onclick="window.print()">🖨 Печать</button>
+    <button class="btn primary" onclick="window.print()">⬇ Скачать PDF</button>
+  </div>
+</div>
+
+<div class="doc-wrap" id="content">Загрузка...</div>
+
+<script>
+function fmt(n){ return Number(n||0).toLocaleString('ru-RU'); }
+const params = new URLSearchParams(location.search);
+const docType = params.get('type') || 'invoice';
+const orderId = Number(params.get('order'));
+const TOKEN = localStorage.getItem('boyou_customer_token');
+
+const DOC_TITLES = { invoice: 'Счёт на оплату', upd: 'Универсальный передаточный документ (УПД)', waybill: 'Товарная накладная' };
+
+async function load(){
+  if(!TOKEN){ document.getElementById('content').innerHTML = '<p>Войдите в личный кабинет, чтобы просмотреть документ.</p>'; return; }
+  try{
+    const [orders, requisites] = await Promise.all([
+      fetch('/api/my/orders', {headers:{'Authorization':'Bearer '+TOKEN}}).then(r=>r.json()),
+      fetch('/api/company-requisites').then(r=>r.json()),
+    ]);
+    const order = orders.find(o=>o.id===orderId);
+    if(!order){ document.getElementById('content').innerHTML = '<p>Заказ не найден.</p>'; return; }
+    render(order, requisites);
+  }catch(e){ document.getElementById('content').innerHTML = '<p>Не удалось загрузить документ.</p>'; }
+}
+
+function hasPlaceholders(requisites){
+  return Object.values(requisites).some(v => v === 'ЗАПОЛНИТЕ');
+}
+
+function render(o, req){
+  const isPlaceholder = hasPlaceholders(req);
+  const buyerName = o.customerType==='company' && o.company ? o.company.name : (o.customer.name || '—');
+  const buyerInn = o.customerType==='company' && o.company ? o.company.inn : '—';
+  const buyerKpp = o.customerType==='company' && o.company ? o.company.kpp : '—';
+  const docDate = new Date(o.createdAt).toLocaleDateString('ru-RU');
+  const rows = o.items.map((it,i)=>`
+    <tr>
+      <td>${i+1}</td><td>${it.name}</td><td class="num">${it.qty} шт</td>
+      <td class="num">${fmt(it.discountedUnit)} ₽</td><td class="num">${fmt(it.lineTotal)} ₽</td>
+    </tr>
+  `).join('');
+  const nds = Math.round(o.total * 20 / 120);
+
+  let bodyHtml = '';
+  if(docType === 'waybill'){
+    bodyHtml = `
+      <h1>Товарная накладная</h1>
+      <div class="doc-num">№ ${o.id}-Н от ${docDate}</div>
+      <div class="parties">
+        <div><b>Грузоотправитель</b>${req.name}<br>${req.legalAddress}</div>
+        <div><b>Грузополучатель</b>${buyerName}${o.delivery&&o.delivery.address?'<br>'+o.delivery.address:''}</div>
+      </div>
+      <table><thead><tr><th>№</th><th>Товар</th><th>Кол-во</th><th>Цена</th><th>Сумма</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="totals"><div class="grand">Итого: ${fmt(o.total)} ₽</div></div>
+      <div class="meta-row"><span>Всего мест: 1</span><span>Масса груза: не указана</span></div>
+      <div class="sign-row">
+        <div>Отпуск груза разрешил<div class="sign-line"></div>${req.directorName}</div>
+        <div>Груз принял<div class="sign-line"></div>${o.customerType==='company'&&o.company?o.company.contactName:buyerName}</div>
+      </div>
+    `;
+  } else if(docType === 'upd'){
+    bodyHtml = `
+      <h1>Универсальный передаточный документ</h1>
+      <div class="doc-num">№ ${o.id}-У от ${docDate}</div>
+      <div class="parties">
+        <div><b>Поставщик</b>${req.name}<br>ИНН ${req.inn} / КПП ${req.kpp}<br>${req.legalAddress}</div>
+        <div><b>Покупатель</b>${buyerName}<br>ИНН ${buyerInn} / КПП ${buyerKpp}</div>
+      </div>
+      <table><thead><tr><th>№</th><th>Товар</th><th>Кол-во</th><th>Цена</th><th>Сумма</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="totals">
+        <div>Итого: ${fmt(o.total-nds)} ₽</div>
+        <div>НДС (20%): ${fmt(nds)} ₽</div>
+        <div class="grand">Всего к оплате: ${fmt(o.total)} ₽</div>
+      </div>
+      <div class="sign-row">
+        <div>Руководитель<div class="sign-line"></div>${req.directorName}</div>
+        <div>Главный бухгалтер<div class="sign-line"></div>${req.accountantName}</div>
+      </div>
+    `;
+  } else {
+    bodyHtml = `
+      <h1>Счёт на оплату № ${o.id} от ${docDate}</h1>
+      <div class="parties">
+        <div><b>Поставщик</b>${req.name}<br>ИНН ${req.inn} / КПП ${req.kpp}<br>${req.legalAddress}<br>${req.phone}${req.email!=='ЗАПОЛНИТЕ'?' / '+req.email:''}<br>
+          Р/с ${req.bankAccount} в ${req.bankName}<br>БИК ${req.bankBik}, к/с ${req.bankCorrAccount}</div>
+        <div><b>Покупатель</b>${buyerName}${o.customerType==='company'?`<br>ИНН ${buyerInn} / КПП ${buyerKpp}`:''}</div>
+      </div>
+      <table><thead><tr><th>№</th><th>Товар</th><th>Кол-во</th><th>Цена</th><th>Сумма</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="totals">
+        <div>Итого: ${fmt(o.total-nds)} ₽</div>
+        <div>НДС (20%): ${fmt(nds)} ₽</div>
+        <div class="grand">Всего к оплате: ${fmt(o.total)} ₽</div>
+      </div>
+    `;
+  }
+
+  document.getElementById('content').innerHTML = `
+    ${isPlaceholder ? `<div class="warn-banner">⚠ Реквизиты компании (ИНН, КПП, адрес, банковские данные) ещё не заполнены в админ-панели — в документе стоят плейсхолдеры «ЗАПОЛНИТЕ». Заполните их в разделе настроек перед отправкой документа реальному клиенту.</div>` : ''}
+    ${bodyHtml}
+  `;
+}
+
+load();
+</script>
+</body>
+</html>

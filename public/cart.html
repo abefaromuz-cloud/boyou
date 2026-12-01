@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Корзина — BOYOU 博友</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  header.top{ position:sticky; top:0; z-index:50; background:rgba(255,255,255,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .top-inner{ max-width:1240px; margin:0 auto; padding:16px 20px; display:flex; align-items:center; gap:20px; }
+  .brand{ display:flex; align-items:center; gap:12px; text-decoration:none; }
+  .header-search{ flex:1; min-width:180px; max-width:420px; position:relative; display:flex; }
+  .header-search input{ width:100%; background:var(--panel-2); border:1px solid var(--line); border-right:none; color:var(--text); padding:11px 14px; border-radius:6px 0 0 6px; font-size:14px; }
+  .header-search .search-btn{ background:var(--amber); border:1px solid var(--amber); border-radius:0 6px 6px 0; width:44px; flex:none; cursor:pointer; font-size:16px; }
+  .phone-block{ text-align:right; white-space:nowrap; }
+  .phone-block a{ font-family:'Oswald',sans-serif; font-size:16px; font-weight:600; color:var(--text); text-decoration:none; display:block; }
+  .phone-block .hours{ font-size:11px; color:var(--muted); }
+  .account-icons{ display:flex; align-items:center; gap:18px; }
+  .account-icons a{ display:flex; flex-direction:column; align-items:center; gap:2px; text-decoration:none; color:var(--text); font-size:10px; position:relative; }
+  .account-icons .ic-wrap{ font-size:19px; position:relative; }
+  .account-icons .count{ position:absolute; top:-6px; right:-9px; background:var(--red); color:#fff; font-size:9px; font-weight:700; width:15px; height:15px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .catalog-row{ background:#fff; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .catalog-row-inner{ max-width:1240px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .catalog-btn{ background:var(--red); color:#fff; font-weight:700; font-size:13px; text-transform:uppercase; padding:10px 18px; border-radius:6px; border:none; cursor:pointer; }
+  .catalog-links{ display:flex; gap:18px; flex-wrap:wrap; font-size:12.5px; }
+  .catalog-links a{ color:var(--text); text-decoration:none; }
+  .catalog-links a:hover{ color:var(--red); }
+
+  .wrap{ max-width:1240px; margin:0 auto; padding:20px 20px 60px; }
+  .crumbs{ font-family:var(--mono); font-size:11.5px; color:var(--muted); margin-bottom:14px; }
+  .crumbs a{ color:var(--muted); text-decoration:none; } .crumbs a:hover{ color:var(--red); }
+  h1{ font-family:'Oswald',sans-serif; font-size:26px; margin:0 0 4px; }
+  .item-count{ font-family:var(--mono); font-size:12.5px; color:var(--muted); margin-bottom:20px; }
+
+  .cart-layout{ display:grid; grid-template-columns:1fr 320px; gap:24px; align-items:start; }
+  .line-item{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; display:flex; gap:14px; align-items:center; margin-bottom:12px; position:relative; }
+  .line-item img{ width:70px; height:70px; object-fit:cover; border-radius:8px; background:#fff; flex:none; }
+  .line-item .info{ flex:1; min-width:0; }
+  .line-item .name{ font-family:'Oswald',sans-serif; font-size:14px; margin-bottom:3px; }
+  .line-item .name a{ color:var(--text); text-decoration:none; }
+  .line-item .spec{ font-size:11px; color:var(--muted); margin-bottom:2px; }
+  .line-item .sku{ font-family:var(--mono); font-size:10.5px; color:var(--muted); margin-bottom:4px; }
+  .line-item .stock-ok{ font-size:11px; color:var(--green,#1a9e4e); }
+  .line-item .price-col{ text-align:right; min-width:110px; }
+  .line-item .unit-price{ font-family:var(--mono); font-size:11.5px; color:var(--muted); }
+  .qty-stepper{ display:flex; align-items:center; border:1px solid var(--line); border-radius:7px; overflow:hidden; margin:6px 0; }
+  .qty-stepper button{ background:var(--panel-2); border:none; color:var(--text); width:28px; height:28px; cursor:pointer; font-size:14px; }
+  .qty-stepper input{ width:38px; text-align:center; border:none; background:transparent; color:var(--text); font-family:var(--mono); font-size:12.5px; }
+  .line-total{ font-family:'Oswald',sans-serif; font-weight:700; font-size:16px; }
+  .remove-x{ position:absolute; top:10px; right:10px; background:none; border:none; color:var(--muted); font-size:16px; cursor:pointer; }
+  .remove-x:hover{ color:var(--red); }
+  .clear-link{ font-size:12.5px; color:var(--muted); text-decoration:none; display:inline-block; margin-top:6px; }
+  .clear-link:hover{ color:var(--red); }
+
+  .summary-box{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .summary-box h3{ font-family:'Oswald',sans-serif; font-size:16px; margin:0 0 14px; }
+  .summary-row{ display:flex; justify-content:space-between; font-size:13px; margin-bottom:10px; color:#4b5563; }
+  .summary-row.total{ border-top:1px solid var(--line); padding-top:12px; margin-top:6px; font-weight:700; font-size:16px; color:var(--text); }
+  .summary-row.total .val{ font-family:'Oswald',sans-serif; color:var(--red); font-size:19px; }
+  .summary-box .btn{ width:100%; padding:12px; margin-top:6px; }
+  .payment-icons{ display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .payment-icons span{ background:var(--panel-2); border:1px solid var(--line); border-radius:5px; padding:5px 9px; font-family:var(--mono); font-size:10.5px; color:var(--muted); }
+  .benefits-box{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin-top:16px; }
+  .benefit-row{ display:flex; gap:10px; align-items:flex-start; margin-bottom:12px; font-size:12.5px; }
+  .benefit-row:last-child{ margin-bottom:0; }
+  .benefit-row .ic{ color:var(--red); flex:none; }
+
+  .empty-cart{ text-align:center; padding:70px 0; color:var(--muted); }
+  .empty-cart a{ color:var(--red); font-weight:600; text-decoration:none; }
+
+  @media (max-width:900px){ .cart-layout{ grid-template-columns:1fr; } }
+
+  /* ---- mobile nav drawer ---- */
+  .mobile-menu-btn{ display:none; background:none; border:none; font-size:24px; cursor:pointer; color:var(--text); flex:none; }
+  .drawer-overlay{ display:none; position:fixed; inset:0; background:rgba(20,20,20,.4); z-index:199; }
+  .drawer-overlay.open{ display:block; }
+  @media (max-width:900px){
+    .mobile-menu-btn{ display:block; }
+    .header-search{ order:3; flex-basis:100%; margin-top:10px; }
+    .phone-block{ display:none; }
+    .top-inner{ flex-wrap:wrap; }
+    .catalog-row{ display:none; }
+    .account-icons{
+      position:fixed; top:0; right:0; width:270px; max-width:82vw; height:100vh;
+      background:#fff; flex-direction:column; align-items:stretch; padding:70px 22px 20px;
+      z-index:200; transition:transform .25s ease; transform:translateX(100%); box-shadow:-6px 0 24px rgba(0,0,0,.18); gap:0; overflow-y:auto;
+    }
+    .account-icons.open{ transform:translateX(0); }
+    .account-icons a{ flex-direction:row; justify-content:flex-start; gap:12px; font-size:14px; width:100%;
+      padding:13px 0; border-bottom:1px solid var(--line); }
+    .account-icons .ic-wrap{ font-size:19px; }
+    .account-icons .count{ position:static; margin-left:auto; }
+    .drawer-close-btn{ position:absolute; top:18px; right:18px; background:none; border:none; font-size:22px; cursor:pointer; }
+    .catalog-links{
+      position:static; display:flex !important; flex-direction:column; gap:0; width:100%; margin-top:14px;
+      padding-top:14px; border-top:1px solid var(--line);
+    }
+    .catalog-links a{ padding:10px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="/"><img src="/uploads/brand/logo.png" alt="BOYOU 博友" style="height:44px; width:auto;"></a>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+    <div class="header-search"><input type="text" placeholder="Поиск по названию, артикулу или SKU" onkeydown="if(event.key==='Enter') location.href='/search.html?q='+encodeURIComponent(this.value)"><button class="search-btn" onclick="location.href='/'">⌕</button></div>
+    <div class="phone-block">
+      <a href="tel:+79931080611">+7 (993) 108-06-11</a>
+      <div class="hours">Пн–Пт: 9:00 – 18:00</div>
+    </div>
+    <div class="account-icons">
+      <a href="/account.html"><span class="ic-wrap">👤</span>Кабинет</a>
+      <a href="/account.html"><span class="ic-wrap">♡</span>Избранное</a>
+      <a href="/compare.html"><span class="ic-wrap">⚖</span>Сравнить</a>
+      <a href="#"><span class="ic-wrap">🛒<span class="count" id="cartBadge" style="display:none;">0</span></span>Корзина</a>
+    </div>
+  </div>
+  <div class="catalog-row"><div class="catalog-row-inner">
+    <button class="catalog-btn" onclick="location.href='/'">☰ Каталог товаров</button>
+    <div class="catalog-links">
+      <a href="/page.html?slug=about">О компании</a>
+      <a href="/page.html?slug=production">Производство</a>
+      <a href="/certificates.html">Сертификаты</a>
+      <a href="/page.html?slug=delivery">Доставка и оплата</a>
+      <a href="/page.html?slug=partners">Партнёрам</a>
+      <a href="/page.html?slug=contacts">Контакты</a>
+    </div>
+  </div></div>
+</header>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+
+
+<div class="wrap">
+  <div class="crumbs"><a href="/">Главная</a> / Корзина</div>
+  <h1>Корзина</h1>
+  <div class="item-count" id="itemCount"></div>
+  <div id="content"><div style="color:var(--muted); font-family:var(--mono);">Загрузка...</div></div>
+</div>
+
+<script>
+function fmt(n){ return Number(n||0).toLocaleString('ru-RU'); }
+let CART = JSON.parse(localStorage.getItem('boyou_cart') || '{}');
+let PRODUCTS = [];
+let showVat = false;
+
+function updateCartBadge(){
+  const count = Object.values(CART).reduce((a,b)=>a+Number(b),0);
+  const badge = document.getElementById('cartBadge');
+  if(count>0){ badge.style.display='flex'; badge.textContent = count; } else { badge.style.display='none'; }
+}
+
+async function boot(){
+  PRODUCTS = await fetch('/api/products').then(r=>r.json());
+  updateCartBadge();
+  render();
+}
+
+async function render(){
+  const items = Object.entries(CART).filter(([id,qty])=>qty>0);
+  document.getElementById('itemCount').textContent = items.length ? `${items.length} ${items.length===1?'товар':'товара'}` : '';
+
+  if(!items.length){
+    document.getElementById('content').innerHTML = '<div class="empty-cart">Корзина пуста. <a href="/">Перейти в каталог →</a></div>';
+    return;
+  }
+
+  const quoteItems = items.map(([id,qty])=>({productId:Number(id), qty:Number(qty)}));
+  const quote = await fetch('/api/cart/quote', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({items:quoteItems, priceField: showVat?'vat':'cash'})}).then(r=>r.json());
+  const subtotal = quote.lines.reduce((s,l)=>s + l.unitPrice*l.qty, 0);
+  const discountTotal = subtotal - quote.total;
+
+  let linesHtml = '';
+  quote.lines.forEach(line=>{
+    const product = PRODUCTS.find(p=>p.id===line.productId);
+    linesHtml += `
+      <div class="line-item" data-id="${line.productId}">
+        <button class="remove-x" data-act="remove">×</button>
+        <img src="${product?product.img:''}">
+        <div class="info">
+          <div class="name"><a href="/product.html?id=${line.productId}">${line.name}</a></div>
+          <div class="spec">${product?product.spec:''}</div>
+          <div class="sku">Артикул: ${product?product.sku:''}</div>
+          <div class="stock-ok">✓ В наличии</div>
+        </div>
+        <div class="qty-stepper">
+          <button data-act="dec">−</button>
+          <input type="text" value="${line.qty}" data-qty readonly>
+          <button data-act="inc">+</button>
+        </div>
+        <div class="price-col">
+          <div class="unit-price">${fmt(line.discountedUnit)} ₽/шт.${line.percent?` (−${line.percent}%)`:''}</div>
+          <div class="line-total">${fmt(line.lineTotal)} ₽</div>
+        </div>
+      </div>
+    `;
+  });
+
+  document.getElementById('content').innerHTML = `
+    <div class="cart-layout">
+      <div>
+        ${linesHtml}
+        <a href="#" class="clear-link" id="clearCartLink">Очистить корзину</a>
+      </div>
+      <div>
+        <div class="summary-box">
+          <h3>Итого</h3>
+          <div class="summary-row"><span>Товары (${items.reduce((s,[,q])=>s+Number(q),0)} шт.)</span><span>${fmt(subtotal)} ₽</span></div>
+          ${discountTotal > 0 ? `<div class="summary-row"><span>Скидка</span><span>−${fmt(discountTotal)} ₽</span></div>` : ''}
+          <div class="summary-row"><span>Доставка</span><span style="color:var(--muted);">уточнит менеджер</span></div>
+          <div class="summary-row total"><span>Итого к оплате</span><span class="val">${fmt(quote.total)} ₽</span></div>
+          <div style="font-size:11px; color:var(--muted); margin:-6px 0 10px;">Без учёта доставки</div>
+          <button class="btn primary" id="checkoutBtn">Оформить заказ</button>
+          <button class="btn gold" id="buyNowAllBtn">Купить в один клик</button>
+          <div class="payment-icons">
+            <span>МИР</span><span>VISA</span><span>Mastercard</span><span>СБП</span>
+          </div>
+        </div>
+        <div class="benefits-box">
+          <div class="benefit-row"><span class="ic">✔</span><span>Оригинальная продукция<br><span style="color:var(--muted);">Прямые поставки с завода</span></span></div>
+          <div class="benefit-row"><span class="ic">🛡</span><span>Гарантия качества<br><span style="color:var(--muted);">Вся продукция сертифицирована</span></span></div>
+          <div class="benefit-row"><span class="ic">🚚</span><span>Быстрая доставка<br><span style="color:var(--muted);">По всей России и СНГ</span></span></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('.line-item [data-act="remove"]').forEach(btn=>{
+    btn.onclick = () => { const id = btn.closest('.line-item').dataset.id; delete CART[id]; save(); };
+  });
+  document.querySelectorAll('.line-item [data-act="inc"]').forEach(btn=>{
+    btn.onclick = () => { const id = btn.closest('.line-item').dataset.id; CART[id] = Number(CART[id])+1; save(); };
+  });
+  document.querySelectorAll('.line-item [data-act="dec"]').forEach(btn=>{
+    btn.onclick = () => { const id = btn.closest('.line-item').dataset.id; CART[id] = Math.max(1, Number(CART[id])-1); save(); };
+  });
+  document.getElementById('clearCartLink').onclick = (e) => { e.preventDefault(); if(confirm('Очистить корзину?')){ CART={}; save(); } };
+  document.getElementById('checkoutBtn').onclick = () => location.href = '/checkout.html';
+  document.getElementById('buyNowAllBtn').onclick = () => {
+    localStorage.setItem('boyou_buynow_full', '1');
+    location.href = '/checkout.html?buynow=1';
+  };
+}
+
+function save(){
+  localStorage.setItem('boyou_cart', JSON.stringify(CART));
+  updateCartBadge();
+  render();
+}
+
+boot();
+</script>
+<script>
+(function(){
+  var menuBtn = document.getElementById('mobileMenuBtn');
+  var overlay = document.getElementById('drawerOverlay');
+  var accountIcons = document.querySelector('.account-icons');
+  var catalogLinks = document.querySelector('.catalog-links');
+  if(!menuBtn || !accountIcons) return;
+  var homes = [];
+  function openDrawer(){
+    if(!homes.length){
+      homes.push([accountIcons, accountIcons.parentNode, accountIcons.nextSibling]);
+      var closeBtn = document.createElement('button');
+      closeBtn.className = 'drawer-close-btn';
+      closeBtn.innerHTML = '&times;';
+      closeBtn.onclick = closeDrawer;
+      accountIcons.insertBefore(closeBtn, accountIcons.firstChild);
+      if(catalogLinks){ homes.push([catalogLinks, catalogLinks.parentNode, catalogLinks.nextSibling]); }
+    }
+    document.body.appendChild(accountIcons);
+    if(catalogLinks) accountIcons.appendChild(catalogLinks);
+    accountIcons.classList.add('open');
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeDrawer(){
+    homes.forEach(function(h){
+      var el=h[0], parent=h[1], next=h[2];
+      if(next) parent.insertBefore(el, next); else parent.appendChild(el);
+    });
+    accountIcons.classList.remove('open');
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  menuBtn.onclick = openDrawer;
+  overlay.onclick = closeDrawer;
+})();
+</script>
+</body>
+</html>

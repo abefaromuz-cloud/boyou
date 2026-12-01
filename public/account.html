@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Личный кабинет — BOYOU 博友</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  header.top{ position:sticky; top:0; z-index:50; background:rgba(255,255,255,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .top-inner{ max-width:1240px; margin:0 auto; padding:16px 20px; display:flex; align-items:center; gap:20px; }
+  .brand{ display:flex; align-items:center; gap:12px; text-decoration:none; }
+  .header-search{ flex:1; min-width:180px; max-width:420px; }
+  .header-search input{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:11px 14px; border-radius:6px; font-size:14px; }
+  .phone-block{ text-align:right; white-space:nowrap; }
+  .phone-block a{ font-family:'Oswald',sans-serif; font-size:16px; font-weight:600; color:var(--text); text-decoration:none; display:block; }
+  .phone-block .hours{ font-size:11px; color:var(--muted); }
+  .account-icons{ display:flex; align-items:center; gap:18px; }
+  .account-icons a{ display:flex; flex-direction:column; align-items:center; gap:2px; text-decoration:none; color:var(--text); font-size:10px; position:relative; }
+  .account-icons .ic-wrap{ font-size:19px; position:relative; }
+  .catalog-row{ background:#fff; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .catalog-row-inner{ max-width:1240px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .catalog-btn{ background:var(--red); color:#fff; font-weight:700; font-size:13px; text-transform:uppercase; padding:10px 18px; border-radius:6px; border:none; cursor:pointer; }
+  .catalog-links{ display:flex; gap:18px; flex-wrap:wrap; font-size:12.5px; }
+  .catalog-links a{ color:var(--text); text-decoration:none; }
+
+  .wrap{ max-width:1240px; margin:0 auto; padding:24px 20px 60px; }
+  .layout{ display:grid; grid-template-columns:230px 1fr; gap:24px; align-items:start; }
+  .sidebar-box{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .nav-item{ padding:10px 12px; font-size:13px; color:#3a3f45; cursor:pointer; border-radius:7px; display:flex; align-items:center; gap:9px; margin-bottom:2px; }
+  .nav-item:hover{ background:var(--panel-2); }
+  .nav-item.active{ background:#fdeaea; color:var(--red); font-weight:600; }
+  .nav-item.logout{ color:var(--muted); margin-top:8px; border-top:1px solid var(--line); padding-top:12px; }
+
+  h1{ font-family:'Oswald',sans-serif; font-size:22px; margin:0 0 4px; }
+  .lead-muted{ color:var(--muted); font-size:13px; margin-bottom:20px; }
+
+  .panel{ display:none; } .panel.active{ display:block; }
+  .card-box{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin-bottom:16px; }
+  .card-box h3{ font-family:'Oswald',sans-serif; font-size:15px; margin:0 0 14px; }
+
+  .stat-cards{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
+  .stat-card{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .stat-card .lbl{ font-size:12px; color:var(--muted); margin-bottom:4px; display:flex; justify-content:space-between; }
+  .stat-card .val{ font-family:'Oswald',sans-serif; font-size:22px; font-weight:600; }
+  .stat-card a{ font-size:11px; color:var(--red); text-decoration:none; font-weight:600; cursor:pointer; }
+  .soon-tag{ font-family:var(--mono); font-size:9px; background:#fff6df; color:var(--amber-dim); padding:2px 7px; border-radius:8px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th,td{ text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); }
+  th{ font-family:var(--mono); font-size:10.5px; color:var(--muted); text-transform:uppercase; }
+  .pill{ font-family:var(--mono); font-size:10px; padding:3px 9px; border-radius:20px; display:inline-block; }
+  .pill.new{ background:#fff6df; color:var(--amber-dim); } .pill.paid{ background:#eaf1ff; color:#2f6fed; }
+  .pill.confirmed{ background:#f2edfe; color:#8a5cf6; } .pill.shipped{ background:#eaf1ff; color:#2f6fed; }
+  .pill.done{ background:#e8f7ee; color:var(--green,#1a9e4e); } .pill.cancelled{ background:#fdeaea; color:var(--red); }
+  .order-tabs{ display:flex; gap:16px; margin-bottom:16px; border-bottom:1px solid var(--line); overflow-x:auto; }
+  .order-tab{ padding:10px 4px; font-size:13px; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
+  .order-tab.active{ color:var(--red); border-color:var(--red); font-weight:600; }
+  .detail-link{ color:var(--red); text-decoration:none; font-size:12.5px; }
+
+  .fav-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; }
+  .fav-card{ background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; position:relative; }
+  .fav-card .rm{ position:absolute; top:6px; right:6px; background:rgba(255,255,255,.85); border:1px solid var(--line); border-radius:50%; width:24px; height:24px; cursor:pointer; font-size:12px; }
+  .fav-card img{ width:100%; aspect-ratio:1/1; object-fit:cover; background:#fff; display:block; }
+  .fav-card .b{ padding:10px; }
+  .fav-card .n{ font-family:'Oswald',sans-serif; font-size:12.5px; margin-bottom:6px; }
+  .fav-card .n a{ color:var(--text); text-decoration:none; }
+  .fav-card .p{ font-family:var(--mono); font-weight:700; color:var(--red); margin-bottom:8px; font-size:13px; }
+  .fav-card .add-btn{ width:100%; background:var(--amber); border:none; border-radius:6px; padding:7px; font-size:11.5px; font-weight:700; cursor:pointer; }
+
+  .addr-card{ border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:10px; position:relative; }
+  .addr-card .tag{ font-family:var(--mono); font-size:9.5px; background:#e8f7ee; color:var(--green,#1a9e4e); padding:2px 8px; border-radius:8px; margin-bottom:6px; display:inline-block; }
+  .addr-card .actions{ position:absolute; top:12px; right:12px; display:flex; gap:6px; }
+  .addr-card .actions button{ background:var(--panel-2); border:1px solid var(--line); border-radius:5px; width:24px; height:24px; cursor:pointer; font-size:11px; }
+
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:5px; }
+  .field input{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:9px 11px; border-radius:7px; font-size:13px; }
+  .field input:focus{ outline:none; border-color:var(--red); }
+  .field input:disabled{ opacity:.6; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .info-row{ display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .info-row:last-child{ border-bottom:none; }
+  .info-row b{ font-weight:400; color:var(--muted); font-family:var(--mono); font-size:11px; }
+
+  .pw-hints{ background:var(--panel-2); border-radius:8px; padding:12px 14px; font-size:12px; color:#4b5563; }
+  .pw-hints div{ margin-bottom:6px; } .pw-hints div:last-child{ margin-bottom:0; }
+
+  .order-detail-box{ display:none; }
+  .order-detail-box.active{ display:block; }
+  .od-header{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
+  .od-meta{ display:flex; gap:24px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin-bottom:20px; }
+  .od-meta b{ display:block; color:var(--text); font-family:'Oswald',sans-serif; font-size:14px; }
+  .od-line{ display:flex; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+  .od-line img{ width:50px; height:50px; object-fit:cover; border-radius:7px; background:#fff; }
+  .od-line .n{ flex:1; font-size:13px; }
+  .od-totals{ margin-top:16px; text-align:right; }
+  .od-totals .grand{ font-family:'Oswald',sans-serif; font-size:19px; font-weight:700; color:var(--red); }
+  @media print{ header.top, .catalog-row, .layout .sidebar-box, .back-to-orders{ display:none !important; } .layout{ grid-template-columns:1fr; } }
+
+  .empty{ color:var(--muted); font-family:var(--mono); font-size:13px; text-align:center; padding:40px 0; }
+  @media (max-width:900px){ .layout{ grid-template-columns:1fr; } .stat-cards{ grid-template-columns:1fr; } .row2{ grid-template-columns:1fr; } }
+
+  /* ---- mobile nav drawer ---- */
+  .mobile-menu-btn{ display:none; background:none; border:none; font-size:24px; cursor:pointer; color:var(--text); flex:none; }
+  .drawer-overlay{ display:none; position:fixed; inset:0; background:rgba(20,20,20,.4); z-index:199; }
+  .drawer-overlay.open{ display:block; }
+  @media (max-width:900px){
+    .mobile-menu-btn{ display:block; }
+    .header-search{ order:3; flex-basis:100%; margin-top:10px; }
+    .phone-block{ display:none; }
+    .top-inner{ flex-wrap:wrap; }
+    .catalog-row{ display:none; }
+    .account-icons{
+      position:fixed; top:0; right:0; width:270px; max-width:82vw; height:100vh;
+      background:#fff; flex-direction:column; align-items:stretch; padding:70px 22px 20px;
+      z-index:200; transition:transform .25s ease; transform:translateX(100%); box-shadow:-6px 0 24px rgba(0,0,0,.18); gap:0; overflow-y:auto;
+    }
+    .account-icons.open{ transform:translateX(0); }
+    .account-icons a{ flex-direction:row; justify-content:flex-start; gap:12px; font-size:14px; width:100%;
+      padding:13px 0; border-bottom:1px solid var(--line); }
+    .account-icons .ic-wrap{ font-size:19px; }
+    .account-icons .count{ position:static; margin-left:auto; }
+    .drawer-close-btn{ position:absolute; top:18px; right:18px; background:none; border:none; font-size:22px; cursor:pointer; }
+    .catalog-links{
+      position:static; display:flex !important; flex-direction:column; gap:0; width:100%; margin-top:14px;
+      padding-top:14px; border-top:1px solid var(--line);
+    }
+    .catalog-links a{ padding:10px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="/"><img src="/uploads/brand/logo.png" alt="BOYOU 博友" style="height:44px; width:auto;"></a>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+    <div class="header-search"><input type="text" placeholder="Поиск по названию, артикулу или SKU" onkeydown="if(event.key==='Enter') location.href='/search.html?q='+encodeURIComponent(this.value)"></div>
+    <div class="phone-block">
+      <a href="tel:+79931080611">+7 (993) 108-06-11</a>
+      <div class="hours">Пн–Пт: 9:00 – 18:00</div>
+    </div>
+    <div class="account-icons">
+      <a href="/cart.html"><span class="ic-wrap">🛒</span>Корзина</a>
+      <a href="/compare.html"><span class="ic-wrap">⚖</span>Сравнить</a>
+    </div>
+  </div>
+  <div class="catalog-row"><div class="catalog-row-inner">
+    <button class="catalog-btn" onclick="location.href='/'">☰ Каталог товаров</button>
+    <div class="catalog-links">
+      <a href="/page.html?slug=about">О компании</a>
+      <a href="/page.html?slug=delivery">Доставка и оплата</a>
+      <a href="/page.html?slug=contacts">Контакты</a>
+    </div>
+  </div></div>
+</header>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+
+
+<div class="wrap" id="authWrap" style="max-width:380px; margin:60px auto;">
+  <div class="card-box">
+    <h1 style="text-align:center;">Личный кабинет</h1>
+    <div style="display:flex; gap:8px; margin-bottom:20px;">
+      <button class="btn primary" id="showLoginBtn" style="flex:1;">Вход</button>
+      <button class="btn" id="showRegisterBtn" style="flex:1;">Регистрация</button>
+    </div>
+    <div id="loginForm">
+      <div class="field"><label>Телефон</label><input type="tel" id="loginPhone" placeholder="+7..."></div>
+      <div class="field"><label>Пароль</label><input type="text" id="loginPassword"></div>
+      <button class="btn primary" id="loginBtn" style="width:100%;">Войти</button>
+      <div class="lead-muted" id="loginErr"></div>
+    </div>
+    <div id="registerForm" style="display:none;">
+      <div class="field"><label>Имя</label><input type="text" id="regName"></div>
+      <div class="field"><label>Телефон</label><input type="tel" id="regPhone" placeholder="+7..."></div>
+      <div class="field"><label>Пароль</label><input type="text" id="regPassword"></div>
+      <button class="btn primary" id="registerBtn" style="width:100%;">Зарегистрироваться</button>
+      <div class="lead-muted" id="registerErr"></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="mainWrap" style="display:none;">
+  <div class="layout">
+    <div class="sidebar-box">
+      <div class="nav-item active" data-panel="dashboard">👤 Главная</div>
+      <div class="nav-item" data-panel="orders">📦 Мои заказы</div>
+      <div class="nav-item" data-panel="favorites">❤️ Избранное</div>
+      <div class="nav-item" onclick="location.href='/compare.html'">⚖ Сравнение товаров</div>
+      <div class="nav-item" data-panel="addresses">📍 Адреса доставки</div>
+      <div class="nav-item" data-panel="profile">👤 Профиль</div>
+      <div class="nav-item" data-panel="password">🔐 Смена пароля</div>
+      <div class="nav-item logout" id="logoutBtn">Выйти →</div>
+    </div>
+
+    <div>
+      <!-- DASHBOARD -->
+      <div class="panel active" id="panel-dashboard">
+        <h1 id="greeting">Здравствуйте!</h1>
+        <div class="lead-muted">Рады видеть вас в личном кабинете</div>
+        <div class="stat-cards">
+          <div class="stat-card"><div class="lbl"><span>Бонусный счёт</span><span class="soon-tag">СКОРО</span></div><div class="val" style="color:var(--muted);">—</div></div>
+          <div class="stat-card"><div class="lbl"><span>Мои заказы</span><a data-nav="orders">Смотреть все →</a></div><div class="val" id="dashOrdersCount">0 заказов</div></div>
+          <div class="stat-card"><div class="lbl"><span>Избранное</span><a data-nav="favorites">Смотреть избранное →</a></div><div class="val" id="dashFavCount">0 товаров</div></div>
+        </div>
+        <div class="card-box">
+          <h3>Последние заказы</h3>
+          <div id="dashRecentOrders"></div>
+        </div>
+        <div class="card-box">
+          <h3>Личная информация</h3>
+          <div id="dashProfileInfo"></div>
+          <button class="btn small" style="margin-top:10px;" data-nav="profile">Редактировать профиль</button>
+        </div>
+        <div class="card-box" style="display:flex; gap:20px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:160px; font-size:12.5px;"><b style="display:block; font-family:'Oswald',sans-serif; margin-bottom:3px;">🚚 Быстрая доставка</b><span style="color:var(--muted);">По всей России и СНГ</span></div>
+          <div style="flex:1; min-width:160px; font-size:12.5px;"><b style="display:block; font-family:'Oswald',sans-serif; margin-bottom:3px;">✔ Гарантия качества</b><span style="color:var(--muted);">Оригинальная продукция</span></div>
+          <div style="flex:1; min-width:160px; font-size:12.5px;"><b style="display:block; font-family:'Oswald',sans-serif; margin-bottom:3px;">🎧 Техническая поддержка</b><span style="color:var(--muted);">Поможем с выбором</span></div>
+        </div>
+      </div>
+
+      <!-- ORDERS LIST -->
+      <div class="panel" id="panel-orders">
+        <div id="ordersListView">
+          <h1>Мои заказы</h1>
+          <div class="order-tabs" id="orderTabs"></div>
+          <div id="ordersTableWrap"></div>
+        </div>
+        <div class="order-detail-box" id="orderDetailView">
+          <a href="#" class="detail-link back-to-orders" id="backToOrdersLink">← Ко всем заказам</a>
+          <div id="orderDetailContent" style="margin-top:14px;"></div>
+        </div>
+      </div>
+
+      <!-- FAVORITES -->
+      <div class="panel" id="panel-favorites">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <h1>Избранное</h1>
+          <a href="#" class="detail-link" id="clearFavLink">Удалить все</a>
+        </div>
+        <div class="lead-muted" id="favCountText"></div>
+        <div class="fav-grid" id="favGrid"></div>
+      </div>
+
+      <!-- ADDRESSES -->
+      <div class="panel" id="panel-addresses">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h1 style="margin:0;">Адреса доставки</h1>
+          <button class="btn primary" id="addAddressBtn">+ Добавить адрес</button>
+        </div>
+        <div id="addressList"></div>
+        <div style="background:#fff8e6; border:1px dashed var(--amber-dim); border-radius:8px; padding:12px 14px; font-size:12px; color:#7a5c07; margin-top:10px;">
+          Вы можете выбрать любой из этих адресов при оформлении заказа.
+        </div>
+      </div>
+
+      <!-- PROFILE -->
+      <div class="panel" id="panel-profile">
+        <h1>Профиль</h1>
+        <div class="row2">
+          <div class="card-box">
+            <h3>Основная информация</h3>
+            <div class="field"><label>ФИО *</label><input type="text" id="pName"></div>
+            <div class="field"><label>Email</label><input type="email" id="pEmail"></div>
+            <div class="field"><label>Телефон</label><input type="tel" id="pPhone" disabled></div>
+            <div class="field"><label>Название компании</label><input type="text" id="pCompanyName" placeholder="Необязательно"></div>
+            <div class="row2">
+              <div class="field"><label>ИНН</label><input type="text" id="pInn"></div>
+              <div class="field"><label>КПП</label><input type="text" id="pKpp"></div>
+            </div>
+            <button class="btn primary" id="saveProfileBtn">Сохранить изменения</button>
+            <div class="lead-muted" id="profileMsg"></div>
+          </div>
+          <div class="card-box">
+            <h3>Дополнительная информация</h3>
+            <div class="info-row"><b>Дата регистрации</b><span id="infoRegDate">—</span></div>
+            <div class="info-row"><b>Бонусный счёт</b><span class="soon-tag">СКОРО</span></div>
+            <div class="info-row"><b>Тип клиента</b><span id="infoClientType">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSWORD -->
+      <div class="panel" id="panel-password">
+        <h1>Смена пароля</h1>
+        <div class="row2">
+          <div class="card-box">
+            <div class="field"><label>Текущий пароль *</label><input type="text" id="oldPw"></div>
+            <div class="field"><label>Новый пароль *</label><input type="text" id="newPw"></div>
+            <div class="field"><label>Подтвердите новый пароль *</label><input type="text" id="newPw2"></div>
+            <button class="btn primary" id="changePwBtn">Изменить пароль</button>
+            <div class="lead-muted" id="pwMsg"></div>
+          </div>
+          <div class="card-box">
+            <h3>Рекомендации по безопасности</h3>
+            <div class="pw-hints">
+              <div>✔ Используйте сложный пароль, который сложно угадать</div>
+              <div>✔ Не используйте один и тот же пароль на разных сайтах</div>
+              <div>✔ Периодически меняйте пароль для безопасности</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function fmt(n){ return Number(n||0).toLocaleString('ru-RU'); }
+let TOKEN = localStorage.getItem('boyou_customer_token');
+let CUSTOMER = null;
+let ORDERS = [];
+let FAVORITES = [];
+let PRODUCTS = [];
+let orderTab = 'all';
+
+async function api(path, opts={}){
+  opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{}, TOKEN?{'Authorization':'Bearer '+TOKEN}:{});
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.error||'Ошибка');
+  return data;
+}
+
+async function boot(){
+  if(!TOKEN){ return; }
+  try{
+    CUSTOMER = await api('/api/auth/me');
+    document.getElementById('authWrap').style.display = 'none';
+    document.getElementById('mainWrap').style.display = 'block';
+    await Promise.all([loadOrders(), loadFavorites(), loadProducts()]);
+    renderDashboard();
+    renderProfile();
+    renderAddresses();
+  }catch(e){ TOKEN=null; localStorage.removeItem('boyou_customer_token'); }
+}
+
+/* ---------- auth ---------- */
+document.getElementById('showLoginBtn').onclick = () => { document.getElementById('loginForm').style.display='block'; document.getElementById('registerForm').style.display='none'; };
+document.getElementById('showRegisterBtn').onclick = () => { document.getElementById('registerForm').style.display='block'; document.getElementById('loginForm').style.display='none'; };
+document.getElementById('loginBtn').onclick = async () => {
+  try{
+    const r = await api('/api/auth/login', {method:'POST', body: JSON.stringify({phone:document.getElementById('loginPhone').value, password:document.getElementById('loginPassword').value})});
+    TOKEN = r.token; localStorage.setItem('boyou_customer_token', TOKEN);
+    location.reload();
+  }catch(e){ document.getElementById('loginErr').textContent = e.message; }
+};
+document.getElementById('registerBtn').onclick = async () => {
+  try{
+    const r = await api('/api/auth/register', {method:'POST', body: JSON.stringify({name:document.getElementById('regName').value, phone:document.getElementById('regPhone').value, password:document.getElementById('regPassword').value})});
+    TOKEN = r.token; localStorage.setItem('boyou_customer_token', TOKEN);
+    location.reload();
+  }catch(e){ document.getElementById('registerErr').textContent = e.message; }
+};
+document.getElementById('logoutBtn').onclick = async () => {
+  await api('/api/auth/logout', {method:'POST'}).catch(()=>{});
+  localStorage.removeItem('boyou_customer_token');
+  location.reload();
+};
+
+/* ---------- nav ---------- */
+function showPanel(name){
+  document.querySelectorAll('.nav-item[data-panel]').forEach(n=>n.classList.toggle('active', n.dataset.panel===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+}
+document.querySelectorAll('.nav-item[data-panel]').forEach(item=>{ item.onclick = () => showPanel(item.dataset.panel); });
+document.querySelectorAll('[data-nav]').forEach(el=>{ el.onclick = (e) => { e.preventDefault(); showPanel(el.dataset.nav); }; });
+
+/* ---------- data loading ---------- */
+async function loadProducts(){ PRODUCTS = await fetch('/api/products').then(r=>r.json()); }
+async function loadOrders(){ ORDERS = await api('/api/my/orders'); renderOrdersList(); }
+async function loadFavorites(){ FAVORITES = await api('/api/favorites'); renderFavorites(); }
+
+const STATUS_LABELS = { new:'Новый', paid:'Оплачен', confirmed:'Подтверждён', shipped:'Доставляется', done:'Доставлен', cancelled:'Отменён' };
+
+function renderDashboard(){
+  document.getElementById('greeting').textContent = `Здравствуйте, ${CUSTOMER.name || CUSTOMER.phone}!`;
+  document.getElementById('dashOrdersCount').textContent = `${ORDERS.length} ${plur(ORDERS.length,'заказ','заказа','заказов')}`;
+  document.getElementById('dashFavCount').textContent = `${FAVORITES.length} ${plur(FAVORITES.length,'товар','товара','товаров')}`;
+
+  const recent = ORDERS.slice(0,3);
+  document.getElementById('dashRecentOrders').innerHTML = recent.length ? recent.map(o=>`
+    <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px;">
+      <span>Заказ №${o.id} · ${new Date(o.createdAt).toLocaleDateString('ru-RU')}</span>
+      <span>${fmt(o.total)} ₽ <span class="pill ${o.status}">${STATUS_LABELS[o.status]||o.status}</span></span>
+    </div>
+  `).join('') : '<div class="empty">Заказов пока нет</div>';
+
+  document.getElementById('dashProfileInfo').innerHTML = `
+    <div class="info-row"><b>Имя</b><span>${CUSTOMER.name||'—'}</span></div>
+    <div class="info-row"><b>Email</b><span>${CUSTOMER.email||'—'}</span></div>
+    <div class="info-row"><b>Телефон</b><span>${CUSTOMER.phone}</span></div>
+  `;
+}
+function plur(n, one, few, many){
+  n = Math.abs(n)%100; const n1 = n%10;
+  if(n>10 && n<20) return many;
+  if(n1>1 && n1<5) return few;
+  if(n1===1) return one;
+  return many;
+}
+
+function renderOrdersList(){
+  const tabs = [
+    ['all','Все заказы', ORDERS],
+    ['pending','Ожидают оплаты', ORDERS.filter(o=>o.paymentStatus==='pending'||o.paymentStatus==='awaiting_invoice')],
+    ['processing', 'Обрабатываются', ORDERS.filter(o=>['new','paid','confirmed'].includes(o.status))],
+    ['shipped','Доставляются/Доставлены', ORDERS.filter(o=>['shipped','done'].includes(o.status))],
+    ['cancelled','Отменены', ORDERS.filter(o=>o.status==='cancelled')],
+  ];
+  document.getElementById('orderTabs').innerHTML = tabs.map(([key,label,list])=>`
+    <div class="order-tab ${orderTab===key?'active':''}" data-tab="${key}">${label} (${list.length})</div>
+  `).join('');
+  document.querySelectorAll('.order-tab').forEach(t=>{ t.onclick = () => { orderTab = t.dataset.tab; renderOrdersList(); }; });
+
+  const activeList = tabs.find(t=>t[0]===orderTab)[2];
+  const wrap = document.getElementById('ordersTableWrap');
+  if(!activeList.length){ wrap.innerHTML = '<div class="empty">Заказов в этой категории нет</div>'; return; }
+  wrap.innerHTML = `<table><thead><tr><th>Заказ</th><th>Дата</th><th>Статус</th><th>Сумма</th><th></th></tr></thead><tbody>
+    ${activeList.map(o=>`
+      <tr>
+        <td>№${o.id}</td>
+        <td>${new Date(o.createdAt).toLocaleDateString('ru-RU')}</td>
+        <td><span class="pill ${o.status}">${STATUS_LABELS[o.status]||o.status}</span></td>
+        <td>${fmt(o.total)} ₽</td>
+        <td><a href="#" class="detail-link" data-order="${o.id}">Подробнее →</a></td>
+      </tr>
+    `).join('')}
+  </tbody></table>`;
+  wrap.querySelectorAll('[data-order]').forEach(a=>{ a.onclick = (e) => { e.preventDefault(); openOrderDetail(Number(a.dataset.order)); }; });
+}
+
+function openOrderDetail(id){
+  const o = ORDERS.find(x=>x.id===id);
+  if(!o) return;
+  document.getElementById('ordersListView').style.display = 'none';
+  document.getElementById('orderDetailView').classList.add('active');
+  document.getElementById('orderDetailContent').innerHTML = `
+    <div class="od-header">
+      <div><h1 style="margin:0;">Заказ №${o.id}</h1><span class="pill ${o.status}">${STATUS_LABELS[o.status]||o.status}</span></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="window.print()">🖨 Распечатать</button>
+        <button class="btn" onclick="window.open('/document.html?type=invoice&order=${o.id}','_blank')">📄 Счёт</button>
+        ${o.customerType==='company' ? `<button class="btn" onclick="window.open('/document.html?type=upd&order=${o.id}','_blank')">📄 УПД</button>
+        <button class="btn" onclick="window.open('/document.html?type=waybill&order=${o.id}','_blank')">📄 Накладная</button>` : ''}
+      </div>
+    </div>
+    <div class="od-meta">
+      <div><b>${new Date(o.createdAt).toLocaleString('ru-RU')}</b>Дата заказа</div>
+      <div><b>${o.paymentMethod==='card'?'Банковская карта':o.paymentMethod==='invoice'?'Счёт для юр.лиц':o.paymentMethod==='sbp'?'СБП':'Наличными'}</b>Способ оплаты</div>
+      <div><b>${o.delivery ? (o.delivery.method==='pickup'?'Самовывоз':'Курьерская доставка') : '—'}</b>Способ доставки</div>
+      ${o.trackingNumber ? `<div><b>${o.trackingNumber}</b>Трек-номер (${o.carrier||''})</div>` : ''}
+    </div>
+    <div class="card-box">
+      <h3>Отслеживание заказа</h3>
+      <div id="trackingTimeline"><div class="empty">Загрузка...</div></div>
+    </div>
+    <div class="card-box">
+      <h3>Товары в заказе</h3>
+      ${o.items.map(it=>{
+        const product = PRODUCTS.find(p=>p.id===it.productId);
+        return `<div class="od-line"><img src="${product?product.img:''}"><div class="n">${it.name}<br><span style="color:var(--muted); font-size:11px;">${product?product.sku:''}</span></div><div>${fmt(it.discountedUnit)} ₽</div><div>× ${it.qty}</div><div style="font-weight:700;">${fmt(it.lineTotal)} ₽</div></div>`;
+      }).join('')}
+      <div class="od-totals">
+        <div>Товары: ${fmt(o.total)} ₽</div>
+        <div class="grand">Итого: ${fmt(o.total)} ₽</div>
+      </div>
+    </div>
+    ${o.delivery && o.delivery.address ? `<div class="card-box"><h3>Адрес доставки</h3><div>${o.delivery.address}</div></div>` : ''}
+  `;
+  loadTracking(o.id);
+}
+
+const EVENT_STEP_LABELS = {
+  order: 'Заказ создан',
+  payment: 'Оплата',
+  status: 'Смена статуса',
+  shipping: 'Передан в доставку',
+};
+async function loadTracking(orderId){
+  const wrap = document.getElementById('trackingTimeline');
+  try{
+    const events = await api('/api/my/orders/'+orderId+'/timeline');
+    if(!events.length){ wrap.innerHTML = '<div class="empty">История пока пуста</div>'; return; }
+    wrap.innerHTML = events.map((e,i)=>`
+      <div style="display:flex; gap:12px; padding-bottom:16px; position:relative;">
+        <div style="width:22px; height:22px; border-radius:50%; background:${i===events.length-1?'#2f6fed':'#e8f7ee'}; color:${i===events.length-1?'#fff':'#1a9e4e'}; display:flex; align-items:center; justify-content:center; font-size:11px; flex:none; z-index:1;">✓</div>
+        ${i<events.length-1?'<div style="position:absolute; left:10px; top:22px; bottom:-4px; width:2px; background:var(--line);"></div>':''}
+        <div style="font-size:13px;"><b style="display:block;">${e.text}</b><span style="color:var(--muted); font-size:11.5px;">${new Date(e.at).toLocaleString('ru-RU')}</span></div>
+      </div>
+    `).join('');
+  }catch(e){ wrap.innerHTML = '<div class="empty">Не удалось загрузить историю</div>'; }
+}
+document.getElementById('backToOrdersLink').onclick = (e) => {
+  e.preventDefault();
+  document.getElementById('orderDetailView').classList.remove('active');
+  document.getElementById('ordersListView').style.display = 'block';
+};
+
+function renderFavorites(){
+  document.getElementById('favCountText').textContent = `${FAVORITES.length} ${plur(FAVORITES.length,'товар','товара','товаров')}`;
+  const grid = document.getElementById('favGrid');
+  grid.innerHTML = FAVORITES.length ? FAVORITES.map(p=>`
+    <div class="fav-card" data-id="${p.id}">
+      <button class="rm" data-act="rm">×</button>
+      <a href="/product.html?id=${p.id}"><img src="${p.img}"></a>
+      <div class="b">
+        <div class="n"><a href="/product.html?id=${p.id}">${p.name}</a></div>
+        <div class="p">${fmt(p.cash)} ₽</div>
+        <button class="add-btn" data-act="add">В корзину</button>
+      </div>
+    </div>
+  `).join('') : '<div class="empty">В избранном пока пусто</div>';
+  grid.querySelectorAll('[data-act="rm"]').forEach(btn=>{
+    btn.onclick = async () => {
+      const id = btn.closest('.fav-card').dataset.id;
+      await api('/api/favorites/toggle', {method:'POST', body: JSON.stringify({productId:Number(id)})});
+      await loadFavorites();
+      renderDashboard();
+    };
+  });
+  grid.querySelectorAll('[data-act="add"]').forEach(btn=>{
+    btn.onclick = () => {
+      const id = btn.closest('.fav-card').dataset.id;
+      const cart = JSON.parse(localStorage.getItem('boyou_cart')||'{}');
+      cart[id] = (cart[id]||0)+1;
+      localStorage.setItem('boyou_cart', JSON.stringify(cart));
+      btn.textContent = 'Добавлено ✓';
+      setTimeout(()=>{ btn.textContent='В корзину'; }, 1200);
+    };
+  });
+}
+document.getElementById('clearFavLink').onclick = async (e) => {
+  e.preventDefault();
+  if(!FAVORITES.length || !confirm('Удалить все товары из избранного?')) return;
+  for(const p of FAVORITES){ await api('/api/favorites/toggle', {method:'POST', body: JSON.stringify({productId:p.id})}); }
+  await loadFavorites();
+  renderDashboard();
+};
+
+/* ---------- addresses ---------- */
+function renderAddresses(){
+  const list = CUSTOMER.addresses || [];
+  const wrap = document.getElementById('addressList');
+  wrap.innerHTML = list.length ? list.map((a,i)=>`
+    <div class="addr-card">
+      <div class="actions"><button data-act="edit" data-i="${i}">✎</button><button data-act="del" data-i="${i}">×</button></div>
+      ${a.label ? `<span class="tag">${a.label}</span><br>` : ''}
+      ${a.address}<br>
+      ${a.name?a.name+'<br>':''}${a.phone||''}
+    </div>
+  `).join('') : '<div class="empty">Адресов пока нет</div>';
+  wrap.querySelectorAll('[data-act="edit"]').forEach(btn=>{ btn.onclick = () => editAddress(Number(btn.dataset.i)); });
+  wrap.querySelectorAll('[data-act="del"]').forEach(btn=>{
+    btn.onclick = async () => {
+      if(!confirm('Удалить этот адрес?')) return;
+      const addresses = (CUSTOMER.addresses||[]).slice();
+      addresses.splice(Number(btn.dataset.i),1);
+      CUSTOMER = await api('/api/my/profile', {method:'PUT', body: JSON.stringify({addresses})});
+      renderAddresses();
+    };
+  });
+}
+function editAddress(i){
+  const addresses = (CUSTOMER.addresses||[]).slice();
+  const existing = i!==undefined ? addresses[i] : {label:'',address:'',name:'',phone:''};
+  const label = prompt('Метка адреса (например: Основной, Офис, Склад):', existing.label||'');
+  if(label===null) return;
+  const address = prompt('Адрес:', existing.address||'');
+  if(address===null || !address.trim()) return;
+  const name = prompt('Имя получателя:', existing.name||CUSTOMER.name||'');
+  const phone = prompt('Телефон получателя:', existing.phone||CUSTOMER.phone||'');
+  const newAddr = {label, address, name, phone};
+  if(i!==undefined) addresses[i] = newAddr; else addresses.push(newAddr);
+  api('/api/my/profile', {method:'PUT', body: JSON.stringify({addresses})}).then(c=>{ CUSTOMER=c; renderAddresses(); });
+}
+document.getElementById('addAddressBtn').onclick = () => editAddress();
+
+/* ---------- profile ---------- */
+function renderProfile(){
+  document.getElementById('pName').value = CUSTOMER.name || '';
+  document.getElementById('pEmail').value = CUSTOMER.email || '';
+  document.getElementById('pPhone').value = CUSTOMER.phone || '';
+  document.getElementById('pCompanyName').value = (CUSTOMER.company && CUSTOMER.company.name) || '';
+  document.getElementById('pInn').value = (CUSTOMER.company && CUSTOMER.company.inn) || '';
+  document.getElementById('pKpp').value = (CUSTOMER.company && CUSTOMER.company.kpp) || '';
+  document.getElementById('infoRegDate').textContent = CUSTOMER.createdAt ? new Date(CUSTOMER.createdAt).toLocaleDateString('ru-RU') : '—';
+  const hasWholesaleOrder = ORDERS.some(o => o.items.some(it => it.percent > 0));
+  document.getElementById('infoClientType').textContent = hasWholesaleOrder ? 'Оптовый' : 'Розничный';
+}
+document.getElementById('saveProfileBtn').onclick = async () => {
+  const payload = {
+    name: document.getElementById('pName').value.trim(),
+    email: document.getElementById('pEmail').value.trim(),
+    company: {
+      name: document.getElementById('pCompanyName').value.trim(),
+      inn: document.getElementById('pInn').value.trim(),
+      kpp: document.getElementById('pKpp').value.trim(),
+    },
+  };
+  const msg = document.getElementById('profileMsg');
+  try{
+    CUSTOMER = await api('/api/my/profile', {method:'PUT', body: JSON.stringify(payload)});
+    msg.style.color = 'var(--green,#1a9e4e)'; msg.textContent = 'Сохранено';
+    renderDashboard();
+  }catch(e){ msg.style.color='var(--red)'; msg.textContent = e.message; }
+};
+
+/* ---------- password ---------- */
+document.getElementById('changePwBtn').onclick = async () => {
+  const oldPassword = document.getElementById('oldPw').value;
+  const newPassword = document.getElementById('newPw').value;
+  const newPassword2 = document.getElementById('newPw2').value;
+  const msg = document.getElementById('pwMsg');
+  msg.style.color = 'var(--red)';
+  if(newPassword !== newPassword2){ msg.textContent = 'Пароли не совпадают'; return; }
+  try{
+    await api('/api/my/change-password', {method:'POST', body: JSON.stringify({oldPassword, newPassword})});
+    msg.style.color = 'var(--green,#1a9e4e)'; msg.textContent = 'Пароль изменён';
+    document.getElementById('oldPw').value=''; document.getElementById('newPw').value=''; document.getElementById('newPw2').value='';
+  }catch(e){ msg.textContent = e.message; }
+};
+
+boot();
+</script>
+<script>
+(function(){
+  var menuBtn = document.getElementById('mobileMenuBtn');
+  var overlay = document.getElementById('drawerOverlay');
+  var accountIcons = document.querySelector('.account-icons');
+  var catalogLinks = document.querySelector('.catalog-links');
+  if(!menuBtn || !accountIcons) return;
+  var homes = [];
+  function openDrawer(){
+    if(!homes.length){
+      homes.push([accountIcons, accountIcons.parentNode, accountIcons.nextSibling]);
+      var closeBtn = document.createElement('button');
+      closeBtn.className = 'drawer-close-btn';
+      closeBtn.innerHTML = '&times;';
+      closeBtn.onclick = closeDrawer;
+      accountIcons.insertBefore(closeBtn, accountIcons.firstChild);
+      if(catalogLinks){ homes.push([catalogLinks, catalogLinks.parentNode, catalogLinks.nextSibling]); }
+    }
+    document.body.appendChild(accountIcons);
+    if(catalogLinks) accountIcons.appendChild(catalogLinks);
+    accountIcons.classList.add('open');
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeDrawer(){
+    homes.forEach(function(h){
+      var el=h[0], parent=h[1], next=h[2];
+      if(next) parent.insertBefore(el, next); else parent.appendChild(el);
+    });
+    accountIcons.classList.remove('open');
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  menuBtn.onclick = openDrawer;
+  overlay.onclick = closeDrawer;
+})();
+</script>
+</body>
+</html>

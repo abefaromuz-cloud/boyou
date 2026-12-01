@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Отзывы клиентов — BOYOU 博友</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  header.top{ position:sticky; top:0; z-index:50; background:rgba(255,255,255,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .top-inner{ max-width:1100px; margin:0 auto; padding:16px 20px; display:flex; align-items:center; gap:20px; }
+  .brand{ display:flex; align-items:center; gap:12px; text-decoration:none; }
+  .back-link{ margin-left:auto; font-family:var(--mono); font-size:12px; color:var(--muted); text-decoration:none; }
+  .wrap{ max-width:1100px; margin:0 auto; padding:30px 20px 70px; }
+  .crumbs{ font-family:var(--mono); font-size:11.5px; color:var(--muted); margin-bottom:18px; }
+  .crumbs a{ color:var(--muted); text-decoration:none; }
+  h1{ font-family:'Oswald',sans-serif; font-size:26px; margin:0 0 8px; }
+  .lead{ color:var(--muted); font-size:13.5px; margin-bottom:20px; }
+  .summary-box{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px 24px; display:flex; align-items:center; gap:30px; margin-bottom:26px; flex-wrap:wrap; }
+  .avg{ font-family:'Oswald',sans-serif; font-size:38px; font-weight:700; }
+  .stars-big{ color:var(--amber); font-size:16px; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+  .tcard{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .tcard .top{ display:flex; justify-content:space-between; margin-bottom:4px; }
+  .tcard b{ font-family:'Oswald',sans-serif; font-size:14px; }
+  .tcard .industry{ font-size:11px; color:var(--muted); margin-bottom:6px; }
+  .tcard .stars{ color:var(--amber); font-size:12px; }
+  .tcard .date{ font-family:var(--mono); font-size:10.5px; color:var(--muted); }
+  .tcard p{ font-size:12.5px; color:#3a3f45; line-height:1.5; margin:8px 0 0; }
+  .empty{ color:var(--muted); font-family:var(--mono); padding:60px 20px; text-align:center; background:var(--panel); border:1px dashed var(--line); border-radius:12px; grid-column:1/-1; }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="/"><img src="/uploads/brand/logo.png" alt="BOYOU 博友" style="height:38px; width:auto;"></a>
+  <a class="back-link" href="/">← на главную</a>
+</div></header>
+<div class="wrap">
+  <div class="crumbs"><a href="/">Главная</a> / Отзывы</div>
+  <h1>Отзывы наших клиентов</h1>
+  <div class="lead">Мы ценим доверие наших клиентов и стремимся предоставить лучший сервис и качественную продукцию.</div>
+  <div class="summary-box" id="summaryBox"></div>
+  <div class="grid" id="grid"><div class="empty">Загрузка...</div></div>
+</div>
+<script>
+function stars(n){ return '★'.repeat(Math.round(n)) + '☆'.repeat(5-Math.round(n)); }
+fetch('/api/testimonials').then(r=>r.json()).then(list=>{
+  const summary = document.getElementById('summaryBox');
+  if(!list.length){
+    summary.style.display = 'none';
+  } else {
+    const avg = list.reduce((s,t)=>s+t.rating,0)/list.length;
+    summary.innerHTML = `
+      <div><div class="avg">${avg.toFixed(1)}</div><div class="stars-big">${stars(avg)}</div></div>
+      <div style="font-size:13px; color:var(--muted);">На основе ${list.length} ${list.length===1?'отзыва':'отзывов'} наших B2B клиентов</div>
+    `;
+  }
+  const grid = document.getElementById('grid');
+  if(!list.length){
+    grid.innerHTML = '<div class="empty">Отзывов клиентов пока нет. Они появятся здесь по мере поступления реальных отзывов — добавить их можно в панели администратора → раздел «Отзывы B2B».</div>';
+    return;
+  }
+  grid.innerHTML = list.map(t=>`
+    <div class="tcard">
+      <div class="top"><b>${t.companyName}</b><span class="date">${new Date(t.date).toLocaleDateString('ru-RU')}</span></div>
+      <div class="industry">${t.industry||''}</div>
+      <div class="stars">${stars(t.rating)}</div>
+      <p>${t.text}</p>
+    </div>
+  `).join('');
+});
+</script>
+</body>
+</html>

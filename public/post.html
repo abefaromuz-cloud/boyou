@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Статья — BOYOU 博友</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  header.top{ position:sticky; top:0; z-index:50; background:rgba(255,255,255,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .top-inner{ max-width:900px; margin:0 auto; padding:16px 20px; display:flex; align-items:center; gap:20px; }
+  .brand{ display:flex; align-items:center; gap:12px; text-decoration:none; }
+  .back-link{ margin-left:auto; font-family:var(--mono); font-size:12px; color:var(--muted); text-decoration:none; }
+  .wrap{ max-width:900px; margin:0 auto; padding:30px 20px 70px; }
+  .crumbs{ font-family:var(--mono); font-size:11.5px; color:var(--muted); margin-bottom:18px; }
+  .crumbs a{ color:var(--muted); text-decoration:none; }
+  .date{ font-family:var(--mono); font-size:11.5px; color:var(--muted); margin-bottom:8px; }
+  h1{ font-family:'Oswald',sans-serif; font-size:28px; margin:0 0 20px; }
+  .hero-img{ width:100%; border-radius:12px; margin-bottom:24px; aspect-ratio:16/8; object-fit:cover; background:#fff; }
+  .content{ font-size:15px; line-height:1.75; color:#dcdfe3; }
+  .content p{ margin:0 0 16px; }
+  .cta-box{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; margin-top:30px; text-align:center; }
+  .empty{ color:var(--muted); font-family:var(--mono); padding:60px 0; text-align:center; }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="/"><img src="/uploads/brand/logo.png" alt="BOYOU 博友" style="height:38px; width:auto;"></a>
+  <a class="back-link" href="#" id="backLink">← назад</a>
+</div></header>
+<div class="wrap" id="content"><div class="empty">Загрузка...</div></div>
+<script>
+const params = new URLSearchParams(location.search);
+const section = params.get('section')==='blog' ? 'blog' : 'news';
+const id = params.get('id');
+document.getElementById('backLink').href = '/posts.html?section='+section;
+
+fetch('/api/posts/'+section+'/'+id).then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(p=>{
+  document.title = p.title + ' — BOYOU 博友';
+  document.getElementById('content').innerHTML = `
+    <div class="crumbs"><a href="/">Главная</a> / <a href="/posts.html?section=${section}">${section==='blog'?'Блог':'Новости'}</a></div>
+    <div class="date">${new Date(p.date).toLocaleDateString('ru-RU')}</div>
+    <h1>${p.title}</h1>
+    ${p.image ? `<img class="hero-img" src="${p.image}">` : ''}
+    <div class="content">${p.body}</div>
+    <div class="cta-box">
+      <b style="display:block; font-family:'Oswald',sans-serif; margin-bottom:6px;">Остались вопросы?</b>
+      <p style="color:var(--muted); font-size:13px; margin:0 0 14px;">Свяжитесь с нами — поможем подобрать материал под вашу задачу.</p>
+      <a href="tel:+79931080611" class="btn primary" style="display:inline-block; padding:10px 20px;">+7 (993) 108-06-11</a>
+    </div>
+  `;
+}).catch(()=>{
+  document.getElementById('content').innerHTML = '<div class="empty">Материал не найден.</div>';
+});
+</script>
+</body>
+</html>
