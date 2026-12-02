@@ -9,10 +9,31 @@ function add(p){const c=cart();const f=c.find(i=>i.id===p.id);if(f)f.qty++;else 
 
 (function(){const s=document.createElement('style');s.textContent=`
 .topinfo{background:#0E1319;color:#AEB6C1;font-size:12.5px}.topinfo .container{display:flex;gap:22px;align-items:center;min-height:36px;flex-wrap:wrap}.topinfo a{color:#E5E7EB;font-weight:700}.topinfo span.sp{margin-left:auto}
-.pc-media{position:relative}.pc-ph{width:100%;height:100%;display:grid;place-items:center;font-weight:900;font-size:clamp(22px,3vw,34px);letter-spacing:-.5px;color:#9AA4B1;background:linear-gradient(145deg,#EEF1F5,#E3E8EE)}
-.pc-badge{position:absolute;top:12px;left:12px;font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;color:#fff;text-transform:uppercase;letter-spacing:.3px}.pc-badge.hit{background:#FF6A00}.pc-badge.new{background:#2E7CF6}
-.pc-meta{min-height:18px}.pc-av{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#374151}.pc-av i{width:9px;height:9px;border-radius:50%;display:inline-block}
-.card .add{white-space:nowrap}
+.pc-media{position:relative}.pc-ph{width:100%;height:100%;display:grid;place-items:center;font-weight:900;font-size:clamp(16px,2vw,24px);letter-spacing:-.5px;color:#9AA4B1;background:linear-gradient(145deg,#EEF1F5,#E3E8EE);text-align:center;padding:6px}
+.pc-badge{position:absolute;top:8px;left:8px;font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:99px;color:#fff;text-transform:uppercase;letter-spacing:.3px}.pc-badge.hit{background:#FF6A00}.pc-badge.new{background:#2E7CF6}
+.pc-meta{min-height:0;font-size:11px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pc-meta:empty{display:none}
+.pc-av{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#374151}.pc-av i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+
+/* контейнер шире на больших экранах */
+@media(min-width:1000px){.container{width:min(1280px,calc(100% - 40px))}}
+
+/* категории — один ряд */
+.cats{display:flex!important;flex-wrap:nowrap;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.cat{flex:0 0 auto;min-width:128px;padding:14px 16px;scroll-snap-align:start;white-space:nowrap}
+.cat i{font-size:22px}.cat b{font-size:13px;margin-top:6px}
+
+/* компактные карточки товаров: до 8 в ряд на ПК, адаптивно на остальных экранах */
+.grid{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))!important;gap:12px!important}
+.grid .card{border-radius:14px}
+.grid .card:hover{transform:translateY(-3px)}
+.grid .card .body{padding:10px 11px 12px;gap:4px}
+.grid .card .sku{font-size:10.5px}
+.grid .card h3{font-size:13px;line-height:1.28;font-weight:700;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.grid .card .price-row{flex-direction:column;align-items:stretch;gap:7px;padding-top:6px}
+.grid .card .price{font-size:15px}.grid .card .old{font-size:11px;margin-left:5px}
+.grid .card .add{width:100%;padding:8px 6px;font-size:12.5px;border-radius:9px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.cat{min-width:112px;padding:12px}}
+
 .benefits{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:-34px;position:relative;z-index:2}.benefit{background:#fff;border:1px solid #E5E7EB;border-radius:18px;padding:22px;box-shadow:0 18px 40px rgba(20,26,34,.08)}.benefit i{font-style:normal;font-size:26px}.benefit h3{margin:10px 0 6px;font-size:16px}.benefit p{margin:0;color:#6B7280;font-size:13.5px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{border:1px solid #E5E7EB;background:#fff;border-radius:99px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;color:#4B5563}.tab.on{background:#141A22;color:#fff;border-color:#141A22}
 .chips{display:flex;gap:10px;flex-wrap:wrap}.chip{background:#fff;border:1px solid #E5E7EB;border-radius:99px;padding:11px 18px;font-weight:700}
@@ -24,9 +45,9 @@ function add(p){const c=cart();const f=c.find(i=>i.id===p.id);if(f)f.qty++;else 
 
 function avail(p){const s=Number(p.stock)||0,min=Number(p.minStock);if(s<=0)return{t:'Нет в наличии — под заказ',c:'#9CA3AF'};if(s<(isNaN(min)?5:Math.max(min,1)))return{t:'Мало',c:'#F59E0B'};if(s<100)return{t:'Много',c:'#16A34A'};return{t:'Очень много',c:'#16A34A'}}
 function productCard(p){const a=avail(p);
- const meta=[p.pack?'В упаковке: '+p.pack:'',p.volume?'Объём: '+p.volume:'',p.color?'Цвет: '+p.color:''].filter(Boolean).join(' · ');
+ const meta=[p.pack?'В упаковке: '+p.pack:'',p.volume?'Объём: '+p.volume:''].filter(Boolean).join(' · ');
  const badge=p.badge==='hit'?'<span class="pc-badge hit">Лидер продаж</span>':p.badge==='new'?'<span class="pc-badge new">Новинка</span>':'';
- return `<a class="card" href="/product.html?id=${p.id}"><div class="media pc-media">${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="pc-ph">${esc(p.sku||'BOYOU')}</div>`}${badge}</div><div class="body"><span class="sku">Арт. ${esc(p.sku||p.id)}</span><h3>${esc(p.name)}</h3><p class="pc-meta">${esc(meta)}</p><div class="pc-av"><i style="background:${a.c}"></i>${esc(a.t)}</div><div class="price-row"><div><span class="price">${money(p.price)}</span>${p.oldPrice?`<span class="old">${money(p.oldPrice)}</span>`:''}</div><button class="add" onclick="event.preventDefault();add({id:${p.id}})">В корзину</button></div></div></a>`}
+ return `<a class="card" href="/product.html?id=${p.id}"><div class="media pc-media">${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="pc-ph">${esc(p.sku||'BOYOU')}</div>`}${badge}</div><div class="body"><span class="sku">Арт. ${esc(p.sku||p.id)}</span><h3 title="${esc(p.name)}">${esc(p.name)}</h3><p class="pc-meta">${esc(meta)}</p><div class="pc-av"><i style="background:${a.c}"></i>${esc(a.t)}</div><div class="price-row"><div><span class="price">${money(p.price)}</span>${p.oldPrice?`<span class="old">${money(p.oldPrice)}</span>`:''}</div><button class="add" onclick="event.preventDefault();add({id:${p.id}})">В корзину</button></div></div></a>`}
 
 const DEFAULT_SETTINGS={header:{logoLetter:'B',logoText:'BOYOU',logoImage:'',notice:'',noticeActive:false,menu:[{label:'Каталог',url:'/catalog.html'},{label:'Доставка',url:'/page-delivery.html'},{label:'Партнёрам',url:'/page-partners.html'},{label:'Контакты',url:'/page-contacts.html'}],phone:'+7 993 108-06-11',showPhone:true,showSearch:true,searchPlaceholder:'Поиск…',showCart:true},footer:{about:'Профессиональные автогерметики, праймеры, клеи и материалы для автосервиса.',columns:[],phone:'+7 993 108-06-11',email:'sales@boyou.ru',address:'',workHours:'',socials:[],copyright:'© BOYOU',bottomText:''}};
 let SETTINGS=(()=>{try{const c=JSON.parse(localStorage.getItem('boyousettings'));if(c&&c.header&&c.footer)return c}catch(e){}return DEFAULT_SETTINGS})();
