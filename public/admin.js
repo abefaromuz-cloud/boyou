@@ -1,69 +1,172 @@
 let token=sessionStorage.getItem('boyouadmintoken')||'';
+let PRODUCTS=[],CATS=[],PF={id:null,images:[]},SM={id:0,type:'in'};
 const money=n=>Number(n||0).toLocaleString('ru-RU')+' ₽';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(u,m,d){const r=await fetch(u,{method:m||'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:d?JSON.stringify(d):undefined});const x=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401&&token){token='';sessionStorage.removeItem('boyouadmintoken')}throw new Error(x.error||'Ошибка')}return x}
 async function login(){try{const d=await api('/api/admin/login','POST',{email:email.value,password:password.value});token=d.token;sessionStorage.setItem('boyouadmintoken',token);show('products')}catch(e){err.textContent=e.message}}
 async function logout(){try{await api('/api/admin/logout','POST')}catch(e){}token='';sessionStorage.removeItem('boyouadmintoken');location.reload()}
-const inp='width:100%;padding:11px;border:1px solid #E5E7EB;border-radius:10px;margin:6px 0 14px;font:inherit';
-const lbl='font-weight:700;font-size:13.5px';
+const inp='width:100%;padding:11px;border:1px solid #E5E7EB;border-radius:10px;margin:6px 0 14px;font:inherit;background:#fff';
+const lbl='font-weight:700;font-size:13.5px;display:block';
+const hint='font-weight:400;color:#6B7280;font-size:12.5px';
+const sbtn='padding:8px 11px;font-size:13px';
+
+function openModal(html,w){let m=document.getElementById('modal');if(!m){m=document.createElement('div');m.id='modal';m.style.cssText='position:fixed;inset:0;background:rgba(10,15,20,.6);z-index:200;overflow:auto;padding:24px 12px';document.body.appendChild(m)}m.innerHTML='<div style="background:#fff;border-radius:18px;max-width:'+(w||860)+'px;margin:0 auto;padding:26px">'+html+'</div>';m.style.display='block'}
+function closeModal(){const m=document.getElementById('modal');if(m)m.style.display='none'}
+function resizeImage(file,max){max=max||1400;return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.86))};img.onerror=()=>res('');img.src=fr.result};fr.onerror=()=>res('');fr.readAsDataURL(file)})}
 
 function linesToLinks(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf('|');return i<0?{label:l,url:'#'}:{label:l.slice(0,i).trim(),url:l.slice(i+1).trim()||'#'}})}
 function linksToLines(a){return (a||[]).map(l=>l.label+' | '+l.url).join('\n')}
 function colsToText(c){return (c||[]).map(x=>'## '+x.title+'\n'+linksToLines(x.links)).join('\n')}
-function textToCols(t){const cols=[];let cur=null;t.split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l.startsWith('##')){cur={title:l.replace(/^#+\s*/,''),links:[]};cols.push(cur)}else if(cur){cur.links.push(...linksToObj(l))}});return cols}
-function linksToObj(l){return linesToLinks(l)}
-function fileToDataUrl(f){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
+function textToCols(t){const cols=[];let cur=null;t.split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l.startsWith('##')){cur={title:l.replace(/^#+\s*/,''),links:[]};cols.push(cur)}else if(cur){cur.links.push(...linesToLinks(l))}});return cols}
+function specsToText(a){return (a||[]).map(r=>r[0]+' | '+r[1]).join('\n')}
+function textToSpecs(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf('|');return i<0?null:[l.slice(0,i).trim(),l.slice(i+1).trim()]}).filter(r=>r&&r[0]&&r[1])}
 
 async function show(t){document.getElementById('login').style.display='none';document.getElementById('panel').style.display='block';const c=document.getElementById('content');
 try{
-if(t==='products'){const p=await api('/api/admin/products');c.innerHTML='<div class="section-head"><h2>Товары</h2><button class="btn btn-primary" onclick="editProduct()">Добавить</button></div><div class="grid">'+p.map(x=>`<div class="card"><div class="media">${x.image?`<img src="${esc(x.image)}">`:'📦'}</div><div class="body"><span class="sku">${esc(x.sku)}</span><h3>${esc(x.name)}</h3><p>${money(x.price)}</p><button class="btn btn-light" onclick='editProduct(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button> <button class="btn btn-light" onclick="del('/api/admin/products/${x.id}','products')">Удалить</button></div></div>`).join('')+'</div>'}
-if(t==='cats'){const c2=await api('/api/admin/categories');c.innerHTML='<div class="section-head"><h2>Категории</h2><button class="btn btn-primary" onclick="addCat()">Добавить</button></div><div class="grid">'+c2.map(x=>`<div class="card"><div class="body"><h3>${esc(x.icon)} ${esc(x.name)}</h3><button class="btn btn-light" onclick="renameCat(${x.id},this.dataset.n)" data-n="${esc(x.name)}">Переименовать</button> <button class="btn btn-light" onclick="del('/api/admin/categories/${x.id}','cats')">Удалить</button></div></div>`).join('')+'</div>'}
+if(t==='products'){[PRODUCTS,CATS]=await Promise.all([api('/api/admin/products'),api('/api/admin/categories')]);renderProductsPage()}
+if(t==='stock'){[PRODUCTS,CATS]=await Promise.all([api('/api/admin/products'),api('/api/admin/categories')]);renderStockPage()}
+if(t==='cats'){const c2=await api('/api/admin/categories');c.innerHTML='<div class="section-head"><h2>Категории</h2><button class="btn btn-primary" onclick="addCat()">Добавить</button></div><div class="grid">'+c2.map(x=>`<div class="card"><div class="body"><h3>${esc(x.icon)} ${esc(x.name)}</h3><div><button class="btn btn-light" onclick="renameCat(${x.id})">Переименовать</button> <button class="btn btn-light" onclick="del('/api/admin/categories/${x.id}','cats')">Удалить</button></div></div></div>`).join('')+'</div>'}
 if(t==='banners'){const b=await api('/api/admin/banners');c.innerHTML='<div class="section-head"><h2>Баннеры</h2><button class="btn btn-primary" onclick="editBanner()">Добавить</button></div><div class="grid">'+b.map(x=>`<div class="card"><div class="body"><h3>${esc(x.title)}</h3><p>${esc(x.lead)}</p><button class="btn btn-light" onclick='editBanner(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button> <button class="btn btn-light" onclick="del('/api/admin/banners/${x.id}','banners')">Удалить</button></div></div>`).join('')+'</div>'}
 if(t==='promos'){const p=await api('/api/admin/promo-cards');c.innerHTML='<div class="section-head"><h2>Промо-карточки</h2></div><div class="grid">'+p.map(x=>`<div class="card"><div class="body"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p><button class="btn btn-light" onclick='editPromo(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button></div></div>`).join('')+'</div>'}
-if(t==='orders'){const o=await api('/api/admin/orders');c.innerHTML='<div class="section-head"><h2>Заказы</h2></div>'+(o.map(x=>`<div class="card" style="margin-bottom:12px"><div class="body"><b>Заказ №${x.id}</b><p>${esc(x.customer.name)}, ${esc(x.customer.phone)}</p><p>${money(x.total)} · ${esc(x.status)}</p><select onchange="setStatus(${x.id},this.value)">${['new','paid','shipped','done','cancelled'].map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join('')}</select></div></div>`).join('')||'<p>Заказов пока нет.</p>')}
+if(t==='orders'){const o=await api('/api/admin/orders');c.innerHTML='<div class="section-head"><h2>Заказы</h2></div>'+(o.map(x=>`<div class="card" style="margin-bottom:12px"><div class="body"><b>Заказ №${x.id}</b><p>${esc(x.customer.name)}, ${esc(x.customer.phone)}</p><p>${(x.items||[]).map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</p><p><b>${money(x.total)}</b> · ${esc(x.status)}</p><select onchange="setStatus(${x.id},this.value)">${['new','paid','shipped','done','cancelled'].map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join('')}</select><p style="${hint}">При статусе cancelled товар автоматически возвращается на склад.</p></div></div>`).join('')||'<p>Заказов пока нет.</p>')}
 if(t==='password'){c.innerHTML=`<div class="section-head"><h2>Смена пароля</h2></div><div class="card" style="max-width:460px;padding:24px"><label style="${lbl}">Текущий пароль<input id="op" type="password" style="${inp}"></label><label style="${lbl}">Новый пароль (не короче 8 символов)<input id="np" type="password" style="${inp}"></label><button class="btn btn-primary" onclick="changePass()">Сохранить</button><p id="pmsg"></p></div>`}
 if(t==='layout'){const s=await api('/api/admin/settings');renderLayout(s)}
 }catch(e){if(!token){location.reload()}else{c.innerHTML='<p style="color:#DC2626">'+esc(e.message)+'</p>'}}}
 
+/* ---------- PRODUCTS ---------- */
+function catName(id){const c=CATS.find(x=>x.id===id);return c?c.name:'Без категории'}
+function renderProductsPage(){const c=document.getElementById('content');
+c.innerHTML=`<div class="section-head"><div><h2>Товары</h2><p id="pcount"></p></div><button class="btn btn-primary" onclick="openProduct(0)">+ Добавить товар</button></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px"><input id="psearch" placeholder="Поиск по названию или артикулу" oninput="renderProductList()" style="flex:1;min-width:220px;padding:11px;border:1px solid #E5E7EB;border-radius:10px;font:inherit"><select id="pcat" onchange="renderProductList()" style="padding:11px;border:1px solid #E5E7EB;border-radius:10px;font:inherit"><option value="0">Все категории</option>${CATS.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div class="grid" id="plist"></div>`;
+renderProductList()}
+function renderProductList(){const q=(document.getElementById('psearch').value||'').toLowerCase().trim();const cat=+document.getElementById('pcat').value||0;
+const list=PRODUCTS.filter(p=>(!cat||p.categoryId===cat)&&(!q||(p.name+' '+(p.sku||'')).toLowerCase().includes(q)));
+document.getElementById('pcount').textContent='Показано '+list.length+' из '+PRODUCTS.length;
+document.getElementById('plist').innerHTML=list.map(x=>{const img=x.image||(x.images&&x.images[0])||'';return `<div class="card" style="${x.active?'':'opacity:.6'}"><div class="media">${img?`<img src="${esc(img)}" alt="">`:'📦'}</div><div class="body"><span class="sku">${esc(x.sku||'без артикула')} · ${esc(catName(x.categoryId))}</span><h3>${esc(x.name)}</h3><p>${money(x.price)} · на складе: ${x.stock}${x.active?'':' · <b>скрыт</b>'}</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-light" style="${sbtn}" onclick="openProduct(${x.id})">Изменить</button><button class="btn btn-light" style="${sbtn}" onclick="toggleProduct(${x.id})">${x.active?'Скрыть':'Показать'}</button><button class="btn btn-light" style="${sbtn}" onclick="dupProduct(${x.id})">Копия</button><button class="btn btn-light" style="${sbtn};color:#DC2626" onclick="delProduct(${x.id})">Удалить</button></div></div></div>`}).join('')||'<p>Ничего не найдено. Если каталог пуст, откройте раздел «Склад» и нажмите «Загрузить каталог BOYOU».</p>'}
+async function toggleProduct(id){const p=PRODUCTS.find(x=>x.id===id);await api('/api/admin/products/'+id,'PUT',{active:!p.active});show('products')}
+async function dupProduct(id){const p=PRODUCTS.find(x=>x.id===id);const d={...p,name:p.name+' (копия)',sku:'',active:false,stock:0};delete d.id;await api('/api/admin/products','POST',d);show('products')}
+async function delProduct(id){const p=PRODUCTS.find(x=>x.id===id);if(!confirm('Удалить товар «'+p.name+'»?'))return;await api('/api/admin/products/'+id,'DELETE');show('products')}
+
+function openProduct(id){const x=PRODUCTS.find(p=>p.id===id)||{};PF={id:x.id||null,images:x.images&&x.images.length?[...x.images]:(x.image?[x.image]:[])};
+const g=(k,d)=>esc(x[k]!==undefined&&x[k]!==null?x[k]:(d||''));
+openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">${x.id?'Изменить товар':'Новый товар'}</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
+<label style="${lbl}">Название *<input id="f_name" value="${g('name')}" style="${inp}"></label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><label style="${lbl}">Артикул / код<input id="f_sku" value="${g('sku')}" style="${inp}"></label>
+<label style="${lbl}">Категория<select id="f_cat" style="${inp}">${CATS.map(c=>`<option value="${c.id}" ${c.id===x.categoryId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+<label style="${lbl}">Цена продажи, ₽<input id="f_price" type="number" min="0" value="${g('price',0)}" style="${inp}"></label>
+<label style="${lbl}">Старая цена, ₽ <span style="${hint}">(необязательно)</span><input id="f_old" type="number" min="0" value="${x.oldPrice||''}" style="${inp}"></label>
+<label style="${lbl}">Закупочная цена, ₽ <span style="${hint}">(видна только вам)</span><input id="f_cost" type="number" min="0" value="${g('cost',0)}" style="${inp}"></label>
+<label style="${lbl}">Метка на сайте<select id="f_badge" style="${inp}"><option value="" ${!x.badge?'selected':''}>Без метки</option><option value="hit" ${x.badge==='hit'?'selected':''}>Лидер продаж</option><option value="new" ${x.badge==='new'?'selected':''}>Новинка</option></select></label>
+<label style="${lbl}">Остаток, шт. <span style="${hint}">(для приходов и списаний лучше раздел «Склад»)</span><input id="f_stock" type="number" min="0" value="${g('stock',0)}" style="${inp}"></label>
+<label style="${lbl}">Минимальный остаток <span style="${hint}">(ниже — предупреждение)</span><input id="f_min" type="number" min="0" value="${g('minStock',5)}" style="${inp}"></label>
+<label style="${lbl}">Место на складе<input id="f_loc" value="${g('location')}" placeholder="Стеллаж А, полка 2" style="${inp}"></label>
+<label style="${lbl}">Вес<input id="f_weight" value="${g('weight')}" placeholder="350 г" style="${inp}"></label>
+<label style="${lbl}">Цвет<input id="f_color" value="${g('color')}" placeholder="Чёрный" style="${inp}"></label>
+<label style="${lbl}">Объём<input id="f_volume" value="${g('volume')}" placeholder="310 мл" style="${inp}"></label>
+<label style="${lbl}">В упаковке<input id="f_pack" value="${g('pack')}" placeholder="20 шт." style="${inp}"></label></div>
+<label style="${lbl}">Краткое описание <span style="${hint}">(показывается в карточке)</span><input id="f_short" value="${g('short')}" style="${inp}"></label>
+<label style="${lbl}">Полное описание<textarea id="f_desc" rows="5" style="${inp}">${g('description')}</textarea></label>
+<label style="${lbl}">Дополнительные характеристики <span style="${hint}">— по одной в строке: Название | значение</span><textarea id="f_specs" rows="5" placeholder="Назначение | Лобовое стекло" style="${inp}">${esc(specsToText(x.specs))}</textarea></label>
+<div style="${lbl}">Фотографии <span style="${hint}">— первая фотография главная (до 10 шт.)</span></div>
+<div id="f_photos" style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0"></div>
+<input id="f_files" type="file" accept="image/png,image/jpeg,image/webp" multiple onchange="addPhotos(this)" style="${inp}">
+<label style="${lbl};margin-bottom:18px"><input id="f_active" type="checkbox" ${x.id&&!x.active?'':'checked'}> Показывать товар на сайте</label>
+<p id="f_err" style="color:#DC2626;font-weight:700"></p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" id="f_save" onclick="saveProduct()">Сохранить</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`);
+renderPhotos()}
+function renderPhotos(){const el=document.getElementById('f_photos');if(!el)return;
+el.innerHTML=PF.images.map((s,i)=>`<div style="width:120px;border:1px solid #E5E7EB;border-radius:12px;overflow:hidden;background:#fff"><div style="position:relative"><img src="${esc(s)}" style="width:120px;height:120px;object-fit:cover">${i===0?'<span style="position:absolute;left:6px;top:6px;background:#FF6A00;color:#fff;font-size:11px;font-weight:800;padding:3px 7px;border-radius:99px">Главное</span>':''}</div><div style="display:flex;justify-content:space-between;padding:6px"><button class="btn btn-light" style="padding:4px 8px" onclick="movePhoto(${i},-1)" ${i===0?'disabled':''}>◀</button><button class="btn btn-light" style="padding:4px 8px" onclick="movePhoto(${i},1)" ${i===PF.images.length-1?'disabled':''}>▶</button><button class="btn btn-light" style="padding:4px 8px;color:#DC2626" onclick="removePhoto(${i})">✕</button></div></div>`).join('')||'<span style="color:#6B7280">Фотографий пока нет</span>'}
+function movePhoto(i,d){const j=i+d;if(j<0||j>=PF.images.length)return;[PF.images[i],PF.images[j]]=[PF.images[j],PF.images[i]];renderPhotos()}
+function removePhoto(i){PF.images.splice(i,1);renderPhotos()}
+async function addPhotos(input){const files=[...input.files];for(const f of files){if(PF.images.length>=10)break;const d=await resizeImage(f,1400);if(d)PF.images.push(d)}input.value='';renderPhotos()}
+async function saveProduct(){const g=id=>document.getElementById(id);const err=g('f_err');err.textContent='';
+const name=g('f_name').value.trim();if(!name){err.textContent='Укажите название товара';return}
+const price=Number(g('f_price').value);if(!(price>=0)){err.textContent='Цена должна быть числом';return}
+const data={name,sku:g('f_sku').value.trim(),categoryId:+g('f_cat').value,price,oldPrice:g('f_old').value?Number(g('f_old').value):null,cost:Number(g('f_cost').value)||0,badge:g('f_badge').value,stock:Number(g('f_stock').value)||0,minStock:Number(g('f_min').value)||0,location:g('f_loc').value.trim(),weight:g('f_weight').value.trim(),color:g('f_color').value.trim(),volume:g('f_volume').value.trim(),pack:g('f_pack').value.trim(),short:g('f_short').value.trim(),description:g('f_desc').value.trim(),specs:textToSpecs(g('f_specs').value),images:PF.images,active:g('f_active').checked};
+const btn=g('f_save');btn.disabled=true;btn.textContent='Сохраняю…';
+try{if(PF.id)await api('/api/admin/products/'+PF.id,'PUT',data);else await api('/api/admin/products','POST',data);closeModal();show('products')}catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent='Сохранить'}}
+
+/* ---------- STOCK (СКЛАД) ---------- */
+const TYPE_LABEL={in:'Приход',out:'Расход',set:'Корректировка',order:'Заказ с сайта'};
+function stockState(p){const s=Number(p.stock)||0,m=Number(p.minStock)||0;if(s<=0)return{t:'Нет в наличии',c:'#DC2626',bg:'#FEE2E2'};if(s<=m)return{t:'Заканчивается',c:'#B45309',bg:'#FEF3C7'};return{t:'В наличии',c:'#166534',bg:'#DCFCE7'}}
+function renderStockPage(){const c=document.getElementById('content');
+const units=PRODUCTS.reduce((s,p)=>s+(Number(p.stock)||0),0),val=PRODUCTS.reduce((s,p)=>s+(Number(p.stock)||0)*(Number(p.price)||0),0),valCost=PRODUCTS.reduce((s,p)=>s+(Number(p.stock)||0)*(Number(p.cost)||0),0);
+const low=PRODUCTS.filter(p=>(Number(p.stock)||0)>0&&(Number(p.stock)||0)<=(Number(p.minStock)||0)).length,out=PRODUCTS.filter(p=>(Number(p.stock)||0)<=0).length;
+const card=(a,b,col)=>`<div class="card" style="padding:16px 18px"><div style="color:#6B7280;font-size:12.5px;font-weight:700">${a}</div><div style="font-size:22px;font-weight:900;${col?'color:'+col:''}">${b}</div></div>`;
+c.innerHTML=`<div class="section-head"><div><h2>Склад</h2><p>Остатки, приходы, расходы и история движения товара.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-light" onclick="importCatalog()">Загрузить каталог BOYOU</button><button class="btn btn-light" onclick="exportCsv()">Скачать CSV</button></div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px">${card('Позиций',PRODUCTS.length)}${card('Единиц на складе',units.toLocaleString('ru-RU'))}${card('Стоимость остатков (по цене продажи)',money(val))}${card('Стоимость остатков (по закупке)',valCost?money(valCost):'—')}${card('Заканчиваются',low,low?'#B45309':'')}${card('Нет в наличии',out,out?'#DC2626':'')}</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><input id="ssearch" placeholder="Поиск по названию или артикулу" oninput="renderStockTable()" style="flex:1;min-width:220px;padding:11px;border:1px solid #E5E7EB;border-radius:10px;font:inherit"><select id="sfilter" onchange="renderStockTable()" style="padding:11px;border:1px solid #E5E7EB;border-radius:10px;font:inherit"><option value="all">Все товары</option><option value="low">Заканчиваются</option><option value="out">Нет в наличии</option></select></div>
+<div class="card" style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:900px"><thead><tr style="text-align:left;background:#F9FAFB;font-size:12.5px;color:#6B7280"><th style="padding:12px">Артикул</th><th>Товар</th><th>Категория</th><th>Место</th><th style="text-align:right">Остаток</th><th style="text-align:right">Мин.</th><th>Статус</th><th style="padding-right:12px">Действия</th></tr></thead><tbody id="stbody"></tbody></table></div>
+<h3 style="margin:28px 0 12px">Последние движения</h3><div class="card" style="overflow:auto"><div id="journal" style="padding:6px 0"></div></div>`;
+renderStockTable();loadJournal()}
+function renderStockTable(){const q=(document.getElementById('ssearch').value||'').toLowerCase().trim(),f=document.getElementById('sfilter').value;
+const list=PRODUCTS.filter(p=>{const s=Number(p.stock)||0,m=Number(p.minStock)||0;if(f==='low'&&!(s>0&&s<=m))return false;if(f==='out'&&s>0)return false;return !q||(p.name+' '+(p.sku||'')).toLowerCase().includes(q)});
+document.getElementById('stbody').innerHTML=list.map(p=>{const st=stockState(p);return `<tr style="border-top:1px solid #E5E7EB;font-size:14px"><td style="padding:12px;font-weight:700;white-space:nowrap">${esc(p.sku||'—')}</td><td style="max-width:320px">${esc(p.name)}</td><td>${esc(catName(p.categoryId))}</td><td>${esc(p.location||'—')}</td><td style="text-align:right;font-weight:900">${Number(p.stock)||0}</td><td style="text-align:right;color:#6B7280">${Number(p.minStock)||0}</td><td><span style="background:${st.bg};color:${st.c};padding:4px 9px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap">${st.t}</span></td><td style="padding-right:12px;white-space:nowrap"><button class="btn btn-light" style="${sbtn}" onclick="openMove(${p.id},'in')">＋ Приход</button> <button class="btn btn-light" style="${sbtn}" onclick="openMove(${p.id},'out')">− Расход</button> <button class="btn btn-light" style="${sbtn}" onclick="openMove(${p.id},'set')">Пересчёт</button> <button class="btn btn-light" style="${sbtn}" onclick="openStockMeta(${p.id})">⚙</button> <button class="btn btn-light" style="${sbtn}" onclick="openLog(${p.id})">История</button></td></tr>`}).join('')||'<tr><td colspan="8" style="padding:24px;text-align:center;color:#6B7280">Нет товаров. Нажмите «Загрузить каталог BOYOU» или добавьте товар в разделе «Товары».</td></tr>'}
+async function loadJournal(){try{const l=await api('/api/admin/stock/log?limit=30');document.getElementById('journal').innerHTML=logTable(l,true)}catch(e){}}
+function logTable(l,withName){if(!l.length)return '<p style="padding:18px;color:#6B7280">Движений пока нет.</p>';
+return '<table style="width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px"><thead><tr style="text-align:left;color:#6B7280;font-size:12.5px"><th style="padding:10px 12px">Дата</th>'+(withName?'<th>Товар</th>':'')+'<th>Операция</th><th style="text-align:right">Изменение</th><th style="text-align:right">Было → стало</th><th>Комментарий</th></tr></thead><tbody>'+l.map(x=>`<tr style="border-top:1px solid #F1F3F5"><td style="padding:10px 12px;white-space:nowrap">${new Date(x.at).toLocaleString('ru-RU')}</td>${withName?`<td>${esc(x.sku)} ${esc(x.name).slice(0,40)}</td>`:''}<td>${esc(TYPE_LABEL[x.type]||x.type)}</td><td style="text-align:right;font-weight:800;color:${x.qty>0?'#166534':x.qty<0?'#DC2626':'#6B7280'}">${x.qty>0?'+':''}${x.qty}</td><td style="text-align:right">${x.before} → ${x.after}</td><td>${esc(x.note||'')}</td></tr>`).join('')+'</tbody></table>'}
+function openMove(id,type){SM={id,type};const p=PRODUCTS.find(x=>x.id===id);const titles={in:'Приход товара',out:'Расход / списание',set:'Пересчёт (задать точный остаток)'};
+openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">${titles[type]}</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div><p style="color:#6B7280;margin:0 0 18px">${esc(p.sku||'')} · ${esc(p.name)}<br>Сейчас на складе: <b>${Number(p.stock)||0}</b></p>
+<label style="${lbl}">${type==='set'?'Новый остаток, шт.':'Количество, шт.'}<input id="m_qty" type="number" min="${type==='set'?0:1}" style="${inp}" autofocus></label>
+<label style="${lbl}">Комментарий <span style="${hint}">(поставщик, причина, номер накладной)</span><input id="m_note" style="${inp}"></label>
+<p id="m_err" style="color:#DC2626;font-weight:700"></p><div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="submitMove()">Сохранить</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,520)}
+async function submitMove(){const qty=document.getElementById('m_qty').value;if(qty===''){document.getElementById('m_err').textContent='Укажите количество';return}
+try{await api('/api/admin/stock/move','POST',{productId:SM.id,type:SM.type,qty:Number(qty),note:document.getElementById('m_note').value});closeModal();show('stock')}catch(e){document.getElementById('m_err').textContent=e.message}}
+function openStockMeta(id){const p=PRODUCTS.find(x=>x.id===id);
+openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">Параметры склада</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div><p style="color:#6B7280;margin:0 0 18px">${esc(p.sku||'')} · ${esc(p.name)}</p>
+<label style="${lbl}">Минимальный остаток <span style="${hint}">(ниже — статус «Заканчивается»)</span><input id="s_min" type="number" min="0" value="${Number(p.minStock)||0}" style="${inp}"></label>
+<label style="${lbl}">Место на складе<input id="s_loc" value="${esc(p.location||'')}" placeholder="Стеллаж А, полка 2" style="${inp}"></label>
+<label style="${lbl}">Закупочная цена, ₽<input id="s_cost" type="number" min="0" value="${Number(p.cost)||0}" style="${inp}"></label>
+<label style="${lbl}">Цена продажи, ₽<input id="s_price" type="number" min="0" value="${Number(p.price)||0}" style="${inp}"></label>
+<p id="s_err" style="color:#DC2626;font-weight:700"></p><div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="saveStockMeta(${id})">Сохранить</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,520)}
+async function saveStockMeta(id){try{await api('/api/admin/products/'+id,'PUT',{minStock:Number(s_min.value)||0,location:s_loc.value.trim(),cost:Number(s_cost.value)||0,price:Number(s_price.value)||0});closeModal();show('stock')}catch(e){document.getElementById('s_err').textContent=e.message}}
+async function openLog(id){const p=PRODUCTS.find(x=>x.id===id);const l=await api('/api/admin/stock/log?productId='+id+'&limit=200');
+openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">История движения</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div><p style="color:#6B7280;margin:0 0 14px">${esc(p.sku||'')} · ${esc(p.name)}</p><div style="overflow:auto">${logTable(l,false)}</div>`,900)}
+async function importCatalog(){if(!confirm('Добавить в каталог товары BOYOU (клеи, наборы, праймер, плёнки)? Уже существующие артикулы пропускаются.\n\nЦены и остатки будут стартовыми — их нужно проверить.'))return;
+const removeDemo=confirm('Удалить демо-товары (BY-8500, BY-8501, BY-8508), которые были созданы при первом запуске?');
+try{const r=await api('/api/admin/import-catalog','POST',{removeDemo});alert('Добавлено товаров: '+r.addedProducts+'\nДобавлено категорий: '+r.addedCats+'\nПропущено (уже есть): '+r.skipped+'\nУдалено демо-товаров: '+r.removedDemo);show('stock')}catch(e){alert(e.message)}}
+function exportCsv(){const rows=[['Артикул','Название','Категория','Остаток','Мин. остаток','Место','Цена продажи','Закупка','Сумма по цене']];PRODUCTS.forEach(p=>rows.push([p.sku||'',p.name,catName(p.categoryId),p.stock||0,p.minStock||0,p.location||'',p.price||0,p.cost||0,(p.stock||0)*(p.price||0)]));
+const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='sklad-boyou.csv';a.click()}
+
+/* ---------- HEADER / FOOTER ---------- */
 function renderLayout(s){const h=s.header,f=s.footer;const c=document.getElementById('content');
-c.innerHTML=`<div class="section-head"><div><h2>Шапка и подвал</h2><p>Изменения сразу появятся на всех страницах сайта.</p></div><button class="btn btn-primary" onclick="saveLayout()">Сохранить</button></div>
+c.innerHTML=`<div class="section-head"><div><h2>Шапка и подвал</h2><p>Изменения появятся на всех страницах сайта после обновления страницы.</p></div><button class="btn btn-primary" onclick="saveLayout()">Сохранить</button></div>
 <div class="card" style="padding:24px;margin-bottom:18px"><h3 style="margin-top:0">Шапка сайта</h3>
 <label style="${lbl}">Название бренда<input id="h_logoText" value="${esc(h.logoText)}" style="${inp}"></label>
 <label style="${lbl}">Буква в логотипе (если нет картинки)<input id="h_logoLetter" value="${esc(h.logoLetter)}" maxlength="3" style="${inp}"></label>
 <label style="${lbl}">Картинка логотипа ${h.logoImage?`(сейчас: <a href="${esc(h.logoImage)}" target="_blank">открыть</a>)`:''}<input id="h_logoFile" type="file" accept="image/png,image/jpeg,image/webp" style="${inp}"></label>
-${h.logoImage?`<label style="${lbl}"><input id="h_removeLogo" type="checkbox"> Удалить картинку логотипа</label><br><br>`:''}
+${h.logoImage?`<label style="${lbl}"><input id="h_removeLogo" type="checkbox"> Удалить картинку логотипа</label><br>`:''}
 <label style="${lbl}">Телефон<input id="h_phone" value="${esc(h.phone)}" style="${inp}"></label>
 <label style="${lbl}">Текст в строке поиска<input id="h_search" value="${esc(h.searchPlaceholder)}" style="${inp}"></label>
-<label style="${lbl}">Пункты меню (по одному в строке: Название | ссылка)<textarea id="h_menu" rows="6" style="${inp}">${esc(linksToLines(h.menu))}</textarea></label>
+<label style="${lbl}">Пункты меню <span style="${hint}">— по одному в строке: Название | ссылка</span><textarea id="h_menu" rows="6" style="${inp}">${esc(linksToLines(h.menu))}</textarea></label>
 <label style="${lbl}">Объявление над шапкой<input id="h_notice" value="${esc(h.notice)}" placeholder="Например: Скидка 10% на комплекты до конца месяца" style="${inp}"></label>
 <label style="${lbl}"><input id="h_noticeActive" type="checkbox" ${h.noticeActive?'checked':''}> Показывать объявление</label><br>
 <label style="${lbl}"><input id="h_showPhone" type="checkbox" ${h.showPhone?'checked':''}> Показывать телефон</label><br>
 <label style="${lbl}"><input id="h_showSearch" type="checkbox" ${h.showSearch?'checked':''}> Показывать поиск</label><br>
 <label style="${lbl}"><input id="h_showCart" type="checkbox" ${h.showCart?'checked':''}> Показывать корзину</label></div>
-<div class="card" style="padding:24px"><h3 style="margin-top:0">Подвал сайта</h3>
+<div class="card" style="padding:24px"><h3 style="margin-top:0">Подвал сайта и верхняя полоса с контактами</h3>
 <label style="${lbl}">Описание компании<textarea id="f_about" rows="3" style="${inp}">${esc(f.about)}</textarea></label>
-<label style="${lbl}">Колонки со ссылками<br><span style="font-weight:400;color:#6B7280">Название колонки начинается с «##», ниже ссылки: Название | ссылка</span><textarea id="f_cols" rows="10" style="${inp}">${esc(colsToText(f.columns))}</textarea></label>
+<label style="${lbl}">Колонки со ссылками <span style="${hint}">— название колонки начинается с «##», ниже ссылки: Название | ссылка</span><textarea id="f_cols" rows="10" style="${inp}">${esc(colsToText(f.columns))}</textarea></label>
 <label style="${lbl}">Телефон<input id="f_phone" value="${esc(f.phone)}" style="${inp}"></label>
 <label style="${lbl}">Email<input id="f_email" value="${esc(f.email)}" style="${inp}"></label>
 <label style="${lbl}">Адрес<input id="f_address" value="${esc(f.address)}" style="${inp}"></label>
-<label style="${lbl}">Часы работы<input id="f_hours" value="${esc(f.workHours)}" placeholder="Ежедневно с 9:00 до 20:00" style="${inp}"></label>
-<label style="${lbl}">Соцсети и мессенджеры (Название | ссылка)<textarea id="f_socials" rows="4" placeholder="Telegram | https://t.me/..." style="${inp}">${esc(linksToLines(f.socials))}</textarea></label>
+<label style="${lbl}">Часы работы <span style="${hint}">(показываются и в верхней полосе)</span><input id="f_hours" value="${esc(f.workHours)}" placeholder="Ежедневно с 9:00 до 20:00" style="${inp}"></label>
+<label style="${lbl}">Соцсети и мессенджеры <span style="${hint}">— Название | ссылка</span><textarea id="f_socials" rows="4" placeholder="Telegram | https://t.me/..." style="${inp}">${esc(linksToLines(f.socials))}</textarea></label>
 <label style="${lbl}">Копирайт<input id="f_copy" value="${esc(f.copyright)}" style="${inp}"></label>
 <label style="${lbl}">Нижняя строка справа<input id="f_bottom" value="${esc(f.bottomText)}" style="${inp}"></label></div>
 <p id="lmsg" style="font-weight:700"></p>`}
-
 async function saveLayout(){const g=id=>document.getElementById(id);const msg=g('lmsg');
 try{const data={header:{logoText:g('h_logoText').value,logoLetter:g('h_logoLetter').value,phone:g('h_phone').value,searchPlaceholder:g('h_search').value,menu:linesToLinks(g('h_menu').value),notice:g('h_notice').value,noticeActive:g('h_noticeActive').checked,showPhone:g('h_showPhone').checked,showSearch:g('h_showSearch').checked,showCart:g('h_showCart').checked},
 footer:{about:g('f_about').value,columns:textToCols(g('f_cols').value),phone:g('f_phone').value,email:g('f_email').value,address:g('f_address').value,workHours:g('f_hours').value,socials:linesToLinks(g('f_socials').value),copyright:g('f_copy').value,bottomText:g('f_bottom').value}};
-const file=g('h_logoFile').files[0];if(file)data.logoImageDataUrl=await fileToDataUrl(file);
+const file=g('h_logoFile').files[0];if(file)data.logoImageDataUrl=await resizeImage(file,600);
 if(g('h_removeLogo')&&g('h_removeLogo').checked)data.removeLogoImage=true;
-const s=await api('/api/admin/settings','PUT',data);localStorage.removeItem('boyousettings');msg.style.color='#16A34A';msg.textContent='Сохранено. Обновите сайт, чтобы увидеть изменения.';renderLayout(s);document.getElementById('lmsg').style.color='#16A34A';document.getElementById('lmsg').textContent='Сохранено.'}catch(e){msg.style.color='#DC2626';msg.textContent=e.message}}
+const s=await api('/api/admin/settings','PUT',data);localStorage.removeItem('boyousettings');renderLayout(s);const m=document.getElementById('lmsg');m.style.color='#16A34A';m.textContent='Сохранено. Откройте сайт и обновите страницу (Ctrl+F5).'}catch(e){msg.style.color='#DC2626';msg.textContent=e.message}}
 
+/* ---------- OTHER ---------- */
 async function changePass(){const m=document.getElementById('pmsg');try{await api('/api/admin/change-password','POST',{oldPassword:op.value,newPassword:np.value});m.style.color='#16A34A';m.textContent='Пароль изменён.'}catch(e){m.style.color='#DC2626';m.textContent=e.message}}
-async function del(u,tab){if(!confirm('Удалить?'))return;await api(u,'DELETE');show(tab)}
-function editProduct(x={}){const f=prompt('Название товара:',x.name||'');if(f===null)return;const price=prompt('Цена:',x.price||0);const sku=prompt('Артикул:',x.sku||'');const weight=prompt('Вес:',x.weight||'');const color=prompt('Цвет:',x.color||'');const volume=prompt('Объём:',x.volume||'');const pack=prompt('Упаковка:',x.pack||'');const short=prompt('Краткое описание:',x.short||'');const description=prompt('Полное описание:',x.description||'');const data={name:f,price,sku,weight,color,volume,pack,short,description,categoryId:x.categoryId||1,active:true};(x.id?api('/api/admin/products/'+x.id,'PUT',data):api('/api/admin/products','POST',data)).then(()=>show('products'))}
+async function del(u,tab){if(!confirm('Удалить?'))return;try{await api(u,'DELETE');show(tab)}catch(e){alert(e.message)}}
 async function addCat(){const n=prompt('Название категории:');if(!n)return;await api('/api/admin/categories','POST',{name:n,icon:'📦'});show('cats')}
-async function renameCat(id,old){const n=prompt('Новое название:',old);if(!n)return;await api('/api/admin/categories/'+id,'PUT',{name:n});show('cats')}
+async function renameCat(id){const c=(await api('/api/admin/categories')).find(x=>x.id===id);const n=prompt('Новое название:',c.name);if(!n)return;const i=prompt('Иконка (эмодзи):',c.icon);await api('/api/admin/categories/'+id,'PUT',{name:n,icon:i||c.icon});show('cats')}
 function editBanner(x={}){const title=prompt('Заголовок:',x.title||'');const lead=prompt('Подзаголовок:',x.lead||'');const data={title,lead,active:true,order:x.order||1};(x.id?api('/api/admin/banners/'+x.id,'PUT',data):api('/api/admin/banners','POST',data)).then(()=>show('banners'))}
 function editPromo(x){const title=prompt('Заголовок:',x.title);const text=prompt('Текст:',x.text);const buttonText=prompt('Текст кнопки:',x.buttonText);const buttonUrl=prompt('Ссылка кнопки:',x.buttonUrl);api('/api/admin/promo-cards/'+x.id,'PUT',{title,text,buttonText,buttonUrl,active:true}).then(()=>show('promos'))}
 async function setStatus(id,status){await api('/api/admin/orders/'+id,'PUT',{status});show('orders')}
