@@ -23,7 +23,7 @@ function add(p){const c=cart();const f=c.find(i=>i.id===p.id);if(f)f.qty++;else 
 .cat i{font-size:22px}.cat b{font-size:13px;margin-top:6px}
 
 /* компактные карточки товаров: до 8 в ряд на ПК, адаптивно на остальных экранах */
-.grid{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))!important;gap:12px!important}
+.grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))!important;gap:12px!important}
 .grid .card{border-radius:14px}
 .grid .card:hover{transform:translateY(-3px)}
 .grid .card .body{padding:10px 11px 12px;gap:4px}
