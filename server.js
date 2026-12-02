@@ -8,7 +8,7 @@ const DEFAULT_SETTINGS={
     menu:[{label:'Каталог',url:'/catalog.html'},{label:'Доставка',url:'/page-delivery.html'},{label:'Партнёрам',url:'/page-partners.html'},{label:'Контакты',url:'/page-contacts.html'}],
     phone:'+7 993 108-06-11',showPhone:true,showSearch:true,searchPlaceholder:'Поиск…',showCart:true},
   footer:{about:'Профессиональные автогерметики, праймеры, клеи и материалы для автосервиса.',
-    columns:[{title:'Каталог',links:[{label:'Все товары',url:'/catalog.html'},{label:'Герметики',url:'/catalog.html'},{label:'Праймеры',url:'/catalog.html'}]},
+    columns:[{title:'Каталог',links:[{label:'Все товары',url:'/catalog.html'},{label:'Клей для автостёкол',url:'/catalog.html'},{label:'Праймеры',url:'/catalog.html'}]},
              {title:'Компания',links:[{label:'О компании',url:'/page-about.html'},{label:'Доставка',url:'/page-delivery.html'},{label:'Партнёрам',url:'/page-partners.html'}]}],
     phone:'+7 993 108-06-11',email:'sales@boyou.ru',address:'',workHours:'',
     socials:[],copyright:'© BOYOU',bottomText:'Профессиональные материалы для автосервиса'}
@@ -27,6 +27,42 @@ function cleanSettings(b,cur){
       socials:Array.isArray(f.socials)?links(f.socials):cf.socials,copyright:str(f.copyright??cf.copyright,100),bottomText:str(f.bottomText??cf.bottomText,150)}
   };
 }
+function cleanSpecs(a){return Array.isArray(a)?a.slice(0,40).map(r=>[str(r&&r[0],80),str(r&&r[1],200)]).filter(r=>r[0]&&r[1]):[]}
+function resolveImages(arr){
+  if(!Array.isArray(arr))return null;
+  return arr.slice(0,10).map(s=>{
+    if(typeof s!=='string')return '';
+    if(s.startsWith('/uploads/'))return s;
+    if(s.startsWith('data:image/'))return store.saveImage(s,'product');
+    return '';
+  }).filter(Boolean);
+}
+const BADGES=['','hit','new'];
+function norm(x){return Object.assign({minStock:5,cost:0,location:'',badge:''},x)}
+function pub(x){const n=norm(x);delete n.cost;delete n.location;return n}
+function nextId(a){return a.length?Math.max(...a.map(x=>x.id))+1:1}
+function logStock(db,pr,type,qty,before,after,note,by){
+  db.stockLog=db.stockLog||[];
+  db.stockLog.push({id:nextId(db.stockLog),at:new Date().toISOString(),productId:pr.id,name:pr.name,sku:pr.sku||'',type,qty,before,after,note:str(note,200),by:by||''});
+  if(db.stockLog.length>3000)db.stockLog=db.stockLog.slice(-3000);
+}
+
+/* Каталог для импорта: факты о товарах (артикул, название, объём, упаковка, характеристики). Цены и остатки — стартовые, их нужно проверить. */
+const IMPORT_CATEGORIES=[['Клей для автостёкол','🧴'],['Наборы для вклейки','📦'],['Праймеры','💧'],['Тонировочная плёнка','🎞️'],['Клей для зеркала заднего вида','🪞'],['Двухсторонний скотч','🧷'],['Инструмент','🧰']];
+const GLUE='Профессиональный однокомпонентный полиуретановый клей-герметик для вклейки автомобильных стёкол. ';
+const IMPORT_PRODUCTS=[
+ {sku:'8500',cat:'Клей для автостёкол',name:'Клей для автомобильных стекол BOYOU 8500 (2-часовой, без запаха), 600 мл',short:'Полиуретановый клей-герметик, 2-часовой, без запаха',description:GLUE+'Время отверждения — 2 часа, без запаха.',volume:'600 мл',pack:'20 шт.',price:551,stock:100,minStock:20,badge:'hit',specs:[['Тип','Полиуретановый клей-герметик'],['Отверждение','2 часа'],['Запах','Без запаха']]},
+ {sku:'8501',cat:'Клей для автостёкол',name:'Клей для автомобильных стекол BOYOU 8501 (2-часовой, без запаха), 310 мл',short:'Полиуретановый клей-герметик, 2-часовой, без запаха',description:GLUE+'Время отверждения — 2 часа, без запаха.',volume:'310 мл',pack:'20 шт.',price:360,stock:100,minStock:20,badge:'hit',specs:[['Тип','Полиуретановый клей-герметик'],['Отверждение','2 часа'],['Запах','Без запаха']]},
+ {sku:'8508',cat:'Клей для автостёкол',name:'Клей для автомобильных стекол BOYOU 8508 (часовой, без запаха), 600 мл',short:'Полиуретановый клей-герметик, быстрое отверждение, без запаха',description:GLUE+'Часовое время отверждения, без запаха.',volume:'600 мл',pack:'20 шт.',price:754,stock:100,minStock:20,badge:'hit',specs:[['Тип','Полиуретановый клей-герметик'],['Отверждение','1 час'],['Запах','Без запаха']]},
+ {sku:'8501SET',cat:'Наборы для вклейки',name:'Набор для вклейки автостёкол BOYOU 8501 (2-часовой, без запаха), 310 мл',short:'Комплект для вклейки стекла на основе клея BOYOU 8501',description:'Набор для вклейки автомобильных стёкол на основе однокомпонентного полиуретанового клея-герметика BOYOU 8501.',volume:'310 мл',pack:'20 шт.',price:725,stock:50,minStock:10,badge:'hit',specs:[['Основа','Клей-герметик BOYOU 8501'],['Отверждение','2 часа']]},
+ {sku:'1002A.025',cat:'Праймеры',name:'Праймер 250 мл BOYOU 1002A',short:'Универсальный праймер для стекла, пластика и окрашенных поверхностей',description:'Универсальный праймер BOYOU 1002A для подготовки стекла, шелкографии, пластмассы и окрашенных поверхностей перед нанесением клея-герметика.',volume:'250 мл',color:'Чёрный',pack:'',price:1600,stock:50,minStock:10,badge:'hit',specs:[['Назначение','Стекло, шелкография, пластик, окрашенные поверхности']]},
+ {sku:'GT-05',cat:'Тонировочная плёнка',name:'Тонировочная пленка BOYOU GT-05',short:'Блокировка УФ 99,8%, гарантия 7 лет',description:'Тонировочная плёнка BOYOU GT-05.',price:17400,stock:10,minStock:3,badge:'',specs:[['Блокировка УФ','99,8%'],['Гарантия','7 лет']]},
+ {sku:'GT-15',cat:'Тонировочная плёнка',name:'Тонировочная пленка BOYOU GT-15',short:'Блокировка УФ 99,8%, гарантия 7 лет',description:'Тонировочная плёнка BOYOU GT-15.',price:17400,stock:10,minStock:3,badge:'',specs:[['Блокировка УФ','99,8%'],['Гарантия','7 лет']]},
+ {sku:'GT-70',cat:'Тонировочная плёнка',name:'Тонировочная пленка BOYOU GT-70',short:'Блокировка УФ 99,8%, гарантия 7 лет',description:'Тонировочная плёнка BOYOU GT-70.',price:19575,stock:10,minStock:3,badge:'',specs:[['Блокировка УФ','99,8%'],['Гарантия','7 лет']]},
+ {sku:'CH-70',cat:'Тонировочная плёнка',name:'Тонировочная пленка BOYOU CH-70',short:'Блокировка УФ 99%, гарантия 5 лет',description:'Тонировочная плёнка BOYOU CH-70.',price:21750,stock:10,minStock:3,badge:'',specs:[['Блокировка УФ','99%'],['Гарантия','5 лет']]},
+ {sku:'GT-80',cat:'Тонировочная плёнка',name:'Тонировочная пленка BOYOU GT-80',short:'Блокировка УФ 99,8%, гарантия 7 лет',description:'Тонировочная плёнка BOYOU GT-80.',price:23200,stock:10,minStock:3,badge:'',specs:[['Блокировка УФ','99,8%'],['Гарантия','7 лет']]}
+];
+const DEMO_SKUS=['BY-8500','BY-8501','BY-8508'];
 
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store'});res.end(body)}
 function json(res,status,obj){send(res,status,JSON.stringify(obj))}
@@ -39,34 +75,73 @@ if(!p.startsWith('/api/'))return serve(res,PUB,p==='/'?'/index.html':p);
 if(m==='OPTIONS')return send(res,204,'');
 const db=store.read();
 if(p==='/api/settings'&&m==='GET')return json(res,200,getSettings(db));
-if(p==='/api/products'&&m==='GET')return json(res,200,db.products.filter(x=>x.active));
-if(p.startsWith('/api/products/')&&m==='GET'){const id=+p.split('/')[3];const x=db.products.find(x=>x.id===id&&x.active);return x?json(res,200,x):json(res,404,{error:'not found'})}
+if(p==='/api/products'&&m==='GET')return json(res,200,db.products.filter(x=>x.active).map(pub));
+if(p.startsWith('/api/products/')&&m==='GET'){const id=+p.split('/')[3];const x=db.products.find(x=>x.id===id&&x.active);return x?json(res,200,pub(x)):json(res,404,{error:'not found'})}
 if(p==='/api/categories'&&m==='GET')return json(res,200,db.categories);
 if(p==='/api/banners'&&m==='GET')return json(res,200,db.banners.filter(x=>x.active).sort((a,b)=>a.order-b.order));
 if(p==='/api/promo-cards'&&m==='GET')return json(res,200,db.promoCards.filter(x=>x.active));
-if(p==='/api/orders'&&m==='POST'){const b=await body(req);if(!b.items?.length||!b.customer?.name||!b.customer?.phone)return json(res,400,{error:'Заполните данные заказа'});const o={id:db.orders.length?Math.max(...db.orders.map(x=>x.id))+1:1,createdAt:new Date().toISOString(),status:'new',items:b.items,total:b.total,customer:b.customer,comment:b.comment||''};db.orders.push(o);store.write(db);return json(res,201,o)}
+
+if(p==='/api/orders'&&m==='POST'){const b=await body(req);
+  if(!Array.isArray(b.items)||!b.items.length||!str(b.customer&&b.customer.name).trim()||!str(b.customer&&b.customer.phone).trim())return json(res,400,{error:'Заполните имя, телефон и добавьте товары в корзину'});
+  const lines=[];let total=0;
+  for(const it of b.items){const pr=db.products.find(x=>x.id===+it.id&&x.active);const qty=Math.max(1,Math.min(10000,Math.floor(+it.qty||1)));if(!pr)return json(res,400,{error:'Один из товаров больше недоступен'});lines.push({id:pr.id,name:pr.name,sku:pr.sku||'',qty,price:pr.price});total+=pr.price*qty}
+  const o={id:nextId(db.orders),createdAt:new Date().toISOString(),status:'new',items:lines,total,customer:{name:str(b.customer.name,120),phone:str(b.customer.phone,40),address:str(b.customer.address,300)},comment:str(b.comment,1000),restocked:false};
+  for(const l of lines){const pr=db.products.find(x=>x.id===l.id);const before=Number(pr.stock)||0;const after=Math.max(0,before-l.qty);pr.stock=after;logStock(db,pr,'order',-(before-after),before,after,'Заказ №'+o.id,'сайт')}
+  db.orders.push(o);store.write(db);return json(res,201,o)}
+
 if(p==='/api/admin/login'&&m==='POST'){const b=await body(req);const token=auth.login(b.email,b.password);return token?json(res,200,{token}):json(res,401,{error:'Неверный логин или пароль'})}
 if(p==='/api/admin/me'&&m==='GET'){const u2=auth.requireAdmin(req);return u2?json(res,200,u2):json(res,401,{error:'unauthorized'})}
 if(p==='/api/admin/logout'&&m==='POST'){const t=(req.headers.authorization||'').replace('Bearer ','');auth.logout(t);return json(res,200,{ok:true})}
 if(p.startsWith('/api/admin/')){const user=auth.requireAdmin(req);if(!user)return json(res,401,{error:'unauthorized'});
 if(p==='/api/admin/settings'&&m==='GET')return json(res,200,getSettings(db));
 if(p==='/api/admin/settings'&&m==='PUT'){const b=await body(req);const cur=getSettings(db);const next=cleanSettings(b,cur);if(b.logoImageDataUrl){const i=store.saveImage(b.logoImageDataUrl,'logo');if(i)next.header.logoImage=i}if(b.removeLogoImage)next.header.logoImage='';db.settings=next;store.write(db);return json(res,200,next)}
-if(p==='/api/admin/products'&&m==='GET')return json(res,200,db.products);
-if(p==='/api/admin/products'&&m==='POST'){const b=await body(req);const id=db.products.length?Math.max(...db.products.map(x=>x.id))+1:1;const img=store.saveImage(b.imageDataUrl,'product');const x={id,categoryId:+b.categoryId||1,name:b.name||'Новый товар',sku:b.sku||'',price:+b.price||0,oldPrice:b.oldPrice?+b.oldPrice:null,stock:+b.stock||0,weight:b.weight||'',color:b.color||'',volume:b.volume||'',pack:b.pack||'',short:b.short||'',description:b.description||'',image:img,images:[],specs:b.specs||[],active:b.active!==false};db.products.push(x);store.write(db);return json(res,201,x)}
-if(/^\/api\/admin\/products\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.products.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{categoryId:+b.categoryId||x.categoryId,name:b.name??x.name,sku:b.sku??x.sku,price:b.price!==undefined?+b.price:x.price,oldPrice:b.oldPrice!==undefined?(b.oldPrice?+b.oldPrice:null):x.oldPrice,stock:b.stock!==undefined?+b.stock:x.stock,weight:b.weight??x.weight,color:b.color??x.color,volume:b.volume??x.volume,pack:b.pack??x.pack,short:b.short??x.short,description:b.description??x.description,specs:b.specs??x.specs,active:b.active??x.active});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'product');if(i)x.image=i}store.write(db);return json(res,200,x)}
+
+if(p==='/api/admin/products'&&m==='GET')return json(res,200,db.products.map(norm));
+if(p==='/api/admin/products'&&m==='POST'){const b=await body(req);if(!str(b.name).trim())return json(res,400,{error:'Укажите название товара'});
+  const images=resolveImages(b.images)||[];
+  const x={id:nextId(db.products),categoryId:+b.categoryId||(db.categories[0]?db.categories[0].id:1),name:str(b.name,200),sku:str(b.sku,60),price:Math.max(0,+b.price||0),oldPrice:b.oldPrice?+b.oldPrice:null,cost:Math.max(0,+b.cost||0),stock:Math.max(0,Math.floor(+b.stock||0)),minStock:Math.max(0,Math.floor(+b.minStock||0)),location:str(b.location,60),badge:BADGES.includes(b.badge)?b.badge:'',weight:str(b.weight,60),color:str(b.color,60),volume:str(b.volume,60),pack:str(b.pack,60),short:str(b.short,300),description:str(b.description,5000),image:images[0]||'',images,specs:cleanSpecs(b.specs),active:b.active!==false};
+  db.products.push(x);if(x.stock>0)logStock(db,x,'in',x.stock,0,x.stock,'Начальный остаток',user.email);store.write(db);return json(res,201,x)}
+if(/^\/api\/admin\/products\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.products.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});
+  if(b.name!==undefined&&!str(b.name).trim())return json(res,400,{error:'Укажите название товара'});
+  const imgs=resolveImages(b.images);const oldStock=Number(x.stock)||0;
+  Object.assign(x,{categoryId:b.categoryId!==undefined?(+b.categoryId||x.categoryId):x.categoryId,name:b.name!==undefined?str(b.name,200):x.name,sku:b.sku!==undefined?str(b.sku,60):x.sku,price:b.price!==undefined?Math.max(0,+b.price||0):x.price,oldPrice:b.oldPrice!==undefined?(b.oldPrice?+b.oldPrice:null):x.oldPrice,cost:b.cost!==undefined?Math.max(0,+b.cost||0):(x.cost||0),stock:b.stock!==undefined?Math.max(0,Math.floor(+b.stock||0)):x.stock,minStock:b.minStock!==undefined?Math.max(0,Math.floor(+b.minStock||0)):(x.minStock!==undefined?x.minStock:5),location:b.location!==undefined?str(b.location,60):(x.location||''),badge:b.badge!==undefined?(BADGES.includes(b.badge)?b.badge:''):(x.badge||''),weight:b.weight!==undefined?str(b.weight,60):x.weight,color:b.color!==undefined?str(b.color,60):x.color,volume:b.volume!==undefined?str(b.volume,60):x.volume,pack:b.pack!==undefined?str(b.pack,60):x.pack,short:b.short!==undefined?str(b.short,300):x.short,description:b.description!==undefined?str(b.description,5000):x.description,specs:b.specs!==undefined?cleanSpecs(b.specs):x.specs,active:b.active!==undefined?!!b.active:x.active});
+  if(imgs){x.images=imgs;x.image=imgs[0]||''}
+  if(x.stock!==oldStock)logStock(db,x,'set',x.stock-oldStock,oldStock,x.stock,'Правка в карточке товара',user.email);
+  store.write(db);return json(res,200,x)}
 if(/^\/api\/admin\/products\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];db.products=db.products.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
+
+if(p==='/api/admin/stock/move'&&m==='POST'){const b=await body(req);const pr=db.products.find(x=>x.id===+b.productId);if(!pr)return json(res,404,{error:'Товар не найден'});
+  const qty=Math.floor(+b.qty);if(!(qty>=0)||!Number.isFinite(qty))return json(res,400,{error:'Укажите количество'});
+  const before=Number(pr.stock)||0;let after;
+  if(b.type==='in'){if(qty<1)return json(res,400,{error:'Количество должно быть больше нуля'});after=before+qty}
+  else if(b.type==='out'){if(qty<1)return json(res,400,{error:'Количество должно быть больше нуля'});if(qty>before)return json(res,400,{error:'Нельзя списать больше, чем есть на складе ('+before+')'});after=before-qty}
+  else if(b.type==='set'){after=qty}
+  else return json(res,400,{error:'Неизвестный тип операции'});
+  pr.stock=after;logStock(db,pr,b.type,after-before,before,after,b.note,user.email);store.write(db);return json(res,200,norm(pr))}
+if(p==='/api/admin/stock/log'&&m==='GET'){const pid=+u.searchParams.get('productId')||0;const limit=Math.min(500,+u.searchParams.get('limit')||50);let l=(db.stockLog||[]).slice().reverse();if(pid)l=l.filter(x=>x.productId===pid);return json(res,200,l.slice(0,limit))}
+if(p==='/api/admin/import-catalog'&&m==='POST'){const b=await body(req);let addedCats=0,addedProducts=0,skipped=0,removedDemo=0;
+  const catId={};
+  for(const [name,icon] of IMPORT_CATEGORIES){let c=db.categories.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!c){c={id:nextId(db.categories),name,slug:'cat-'+nextId(db.categories),icon};db.categories.push(c);addedCats++}catId[name]=c.id}
+  if(b.removeDemo){const before=db.products.length;db.products=db.products.filter(x=>!DEMO_SKUS.includes(x.sku));removedDemo=before-db.products.length}
+  for(const it of IMPORT_PRODUCTS){if(db.products.some(x=>x.sku===it.sku)){skipped++;continue}
+    const x={id:nextId(db.products),categoryId:catId[it.cat],name:it.name,sku:it.sku,price:it.price,oldPrice:null,cost:0,stock:it.stock,minStock:it.minStock,location:'',badge:it.badge||'',weight:'',color:it.color||'',volume:it.volume||'',pack:it.pack||'',short:it.short,description:it.description,image:'',images:[],specs:it.specs||[],active:true};
+    db.products.push(x);logStock(db,x,'in',x.stock,0,x.stock,'Начальный остаток при импорте',user.email);addedProducts++}
+  store.write(db);return json(res,200,{addedCats,addedProducts,skipped,removedDemo})}
+
 if(p==='/api/admin/categories'&&m==='GET')return json(res,200,db.categories);
-if(p==='/api/admin/categories'&&m==='POST'){const b=await body(req);const id=db.categories.length?Math.max(...db.categories.map(x=>x.id))+1:1;const c={id,name:b.name||'Новая категория',slug:b.slug||('cat-'+id),icon:b.icon||'📦'};db.categories.push(c);store.write(db);return json(res,201,c)}
+if(p==='/api/admin/categories'&&m==='POST'){const b=await body(req);const id=nextId(db.categories);const c={id,name:str(b.name,80)||'Новая категория',slug:b.slug||('cat-'+id),icon:b.icon||'📦'};db.categories.push(c);store.write(db);return json(res,201,c)}
 if(/^\/api\/admin\/categories\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const c=db.categories.find(x=>x.id===id);if(!c)return json(res,404,{error:'not found'});Object.assign(c,{name:b.name??c.name,icon:b.icon??c.icon});store.write(db);return json(res,200,c)}
-if(/^\/api\/admin\/categories\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];db.categories=db.categories.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
+if(/^\/api\/admin\/categories\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];const used=db.products.filter(x=>x.categoryId===id).length;if(used)return json(res,400,{error:'В категории есть товары ('+used+'). Сначала перенесите или удалите их.'});db.categories=db.categories.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
 if(p==='/api/admin/banners'&&m==='GET')return json(res,200,db.banners);
-if(p==='/api/admin/banners'&&m==='POST'){const b=await body(req);const id=db.banners.length?Math.max(...db.banners.map(x=>x.id))+1:1;const img=store.saveImage(b.imageDataUrl,'banner');const x={id,title:b.title||'',lead:b.lead||'',image:img,active:b.active!==false,order:+b.order||id};db.banners.push(x);store.write(db);return json(res,201,x)}
+if(p==='/api/admin/banners'&&m==='POST'){const b=await body(req);const img=store.saveImage(b.imageDataUrl,'banner');const id=nextId(db.banners);const x={id,title:b.title||'',lead:b.lead||'',image:img,active:b.active!==false,order:+b.order||id};db.banners.push(x);store.write(db);return json(res,201,x)}
 if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.banners.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,lead:b.lead??x.lead,active:b.active??x.active,order:b.order!==undefined?+b.order:x.order});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'banner');if(i)x.image=i}store.write(db);return json(res,200,x)}
 if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];db.banners=db.banners.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
 if(p==='/api/admin/promo-cards'&&m==='GET')return json(res,200,db.promoCards);
 if(/^\/api\/admin\/promo-cards\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.promoCards.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,text:b.text??x.text,buttonText:b.buttonText??x.buttonText,buttonUrl:b.buttonUrl??x.buttonUrl,active:b.active??x.active});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'promo');if(i)x.image=i}store.write(db);return json(res,200,x)}
 if(p==='/api/admin/orders'&&m==='GET')return json(res,200,db.orders.slice().reverse());
-if(/^\/api\/admin\/orders\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const o=db.orders.find(x=>x.id===id);if(!o)return json(res,404,{error:'not found'});if(b.status)o.status=b.status;store.write(db);return json(res,200,o)}
+if(/^\/api\/admin\/orders\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const o=db.orders.find(x=>x.id===id);if(!o)return json(res,404,{error:'not found'});
+  if(b.status){o.status=b.status;if(b.status==='cancelled'&&!o.restocked){for(const l of o.items){const pr=db.products.find(x=>x.id===l.id);if(pr){const before=Number(pr.stock)||0;pr.stock=before+l.qty;logStock(db,pr,'in',l.qty,before,pr.stock,'Отмена заказа №'+o.id,user.email)}}o.restocked=true}}
+  store.write(db);return json(res,200,o)}
 if(p==='/api/admin/change-password'&&m==='POST'){const b=await body(req);if(auth.hash(b.oldPassword)!==db.admin.passwordHash)return json(res,400,{error:'Неверный текущий пароль'});if(!b.newPassword||b.newPassword.length<8)return json(res,400,{error:'Пароль должен быть не короче 8 символов'});db.admin.passwordHash=auth.hash(b.newPassword);store.write(db);return json(res,200,{ok:true})}
 return json(res,404,{error:'unknown admin route'})}
 return json(res,404,{error:'not found'})}catch(e){console.error(e);return json(res,500,{error:e.message||'server error'})}});
