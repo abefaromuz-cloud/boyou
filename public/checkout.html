@@ -1,2 +1,23 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Оформление заказа — BOYOU</title><link rel="stylesheet" href="/styles.css"></head><body><div id="app"></div><main class="section"><div class="container" style="max-width:720px"><h1 style="font-size:32px;margin:0 0 22px">Оформление заказа</h1><div class="card" style="padding:24px"><label>Имя<input id="name" style="width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin:7px 0 16px"></label><label>Телефон<input id="phone" style="width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin:7px 0 16px"></label><label>Адрес доставки<input id="address" style="width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin:7px 0 16px"></label><label>Комментарий<textarea id="comment" style="width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin:7px 0 16px"></textarea></label><button class="btn btn-primary" style="width:100%" onclick="submit()">Оформить заказ</button><p id="err" style="color:#DC2626"></p></div></div></main><script src="/app.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
-async function submit(){try{const c=cart();const products=await API.get('/api/products');const items=c.map(i=>{const p=products.find(x=>x.id===i.id);return{id:p.id,name:p.name,qty:i.qty,price:p.price}});const total=items.reduce((s,i)=>s+i.price*i.qty,0);const o=await API.send('/api/orders','POST',{items,total,customer:{name:name.value,phone:phone.value,address:address.value},comment:comment.value});localStorage.setItem('boyoulastorder',JSON.stringify(o));setCart([]);location.href='/order-success.html'}catch(e){err.textContent=e.message}}</script></body></html>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Оформление заказа — BOYOU</title><link rel="stylesheet" href="/styles.css"></head><body><div id="app"></div><main class="section"><div class="container" style="max-width:720px"><h1 style="font-size:32px;margin:0 0 22px">Оформление заказа</h1>
+<div class="card" style="padding:24px">
+<div id="summary" style="margin-bottom:18px;color:#4B5563"></div>
+<label style="display:block;font-weight:700;font-size:14px">Имя *<input id="cName" autocomplete="name" style="width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin:7px 0 16px;font:inherit"></label>
+<label style="display:block;font-weight:700;font-size:14px">Телефон *<input id="cPhone" type="tel" autocomplete="tel" style="width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin:7px 0 16px;font:inherit"></label>
+<label style="display:block;font-weight:700;font-size:14px">Адрес доставки<input id="cAddress" autocomplete="street-address" style="width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin:7px 0 16px;font:inherit"></label>
+<label style="display:block;font-weight:700;font-size:14px">Комментарий<textarea id="cComment" rows="3" style="width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin:7px 0 16px;font:inherit"></textarea></label>
+<button class="btn btn-primary" id="sendBtn" style="width:100%" onclick="submitOrder()">Оформить заказ</button>
+<p id="cErr" style="color:#DC2626;font-weight:700;margin:12px 0 0"></p></div></div></main>
+<script src="/app.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
+(async()=>{try{const c=cart();const products=await API.get('/api/products');let total=0,n=0;c.forEach(i=>{const p=products.find(x=>x.id===i.id);if(p){total+=p.price*i.qty;n+=i.qty}});
+document.getElementById('summary').innerHTML=n?`Товаров в заказе: <b>${n}</b> · Итого: <b>${money(total)}</b>`:'Корзина пуста. <a href="/catalog.html" style="color:#FF6A00;font-weight:700">Перейти в каталог</a>'}catch(e){}setCart(cart())})();
+async function submitOrder(){const err=document.getElementById('cErr'),btn=document.getElementById('sendBtn');err.textContent='';
+const name=document.getElementById('cName').value.trim(),phone=document.getElementById('cPhone').value.trim(),address=document.getElementById('cAddress').value.trim(),comment=document.getElementById('cComment').value.trim();
+const c=cart();
+if(!c.length){err.textContent='Корзина пуста. Добавьте товары из каталога.';return}
+if(!name){err.textContent='Укажите имя';return}
+if(phone.replace(/\D/g,'').length<10){err.textContent='Укажите корректный телефон';return}
+btn.disabled=true;btn.textContent='Отправляю…';
+try{const o=await API.send('/api/orders','POST',{items:c.map(i=>({id:i.id,qty:i.qty})),customer:{name,phone,address},comment});
+localStorage.setItem('boyoulastorder',JSON.stringify({id:o.id,total:o.total}));setCart([]);location.href='/order-success.html'}
+catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent='Оформить заказ'}}
+</script></body></html>
