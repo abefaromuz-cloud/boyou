@@ -4,24 +4,26 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const safeUrl=u=>{u=String(u||'').trim();return /^(https?:|tel:|mailto:|\/|#)/i.test(u)?u:'#'};
 const telUrl=p=>'tel:'+String(p||'').replace(/[^\d+]/g,'');
 const imgUrl=u=>{u=String(u||'').trim();if(!u)return '';return /^(https?:|data:|\/)/i.test(u)?u:'/'+u};
-const phonesOf=(...v)=>[...new Set(v.join(',').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean))];
+const phonesOf=(...v)=>[...new Set(v.join(',').split(/[,;|\/\n]+|\s+(?=\+7|8\s?\()/).map(x=>x.trim()).filter(x=>x.replace(/\D/g,'').length>=7))];
 function cart(){try{return JSON.parse(localStorage.getItem('boyoucart')||'[]')}catch(e){return[]}}
 function lsGet(k){try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
 const favs=()=>lsGet('boyoufav'),cmps=()=>lsGet('boyoucmp');
 function badge(id,n){document.querySelectorAll('#'+id).forEach(el=>{el.textContent=n;el.style.display=n>0?'':'none'})}
 function updateCounts(){badge('cartCount',cart().reduce((s,i)=>s+i.qty,0));badge('favCount',favs().length);badge('cmpCount',cmps().length)}
 function setCart(c){localStorage.setItem('boyoucart',JSON.stringify(c));updateCounts()}
-function notify(msg){const t=document.getElementById('toast');if(!t)return;const old=t.dataset.t||t.textContent;t.dataset.t=old;t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>{t.classList.remove('show')},1800)}
+function notify(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>{t.classList.remove('show')},1800)}
 function toggleFav(id,btn){id=Number(id);const l=favs(),i=l.indexOf(id);if(i<0)l.push(id);else l.splice(i,1);localStorage.setItem('boyoufav',JSON.stringify(l));if(btn)btn.classList.toggle('on',i<0);updateCounts();notify(i<0?'Добавлено в избранное':'Удалено из избранного');if(window.onListChange)window.onListChange()}
 function toggleCmp(id,btn){id=Number(id);const l=cmps(),i=l.indexOf(id);if(i<0){if(l.length>=4){notify('В сравнении может быть не больше 4 товаров');return}l.push(id)}else l.splice(i,1);localStorage.setItem('boyoucmp',JSON.stringify(l));if(btn)btn.classList.toggle('on',i<0);updateCounts();notify(i<0?'Добавлено к сравнению':'Убрано из сравнения');if(window.onListChange)window.onListChange()}
 function add(p){const c=cart();const f=c.find(i=>i.id===p.id);if(f)f.qty++;else c.push({id:p.id,qty:1});setCart(c);notify('Добавлено в корзину')}
-const ICO={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',cmp:'<path d="M5 20V10M10 20V4M15 20V13M20 20V8"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',shield:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',truck:'<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'};
+const ICO={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',cmp:'<path d="M5 20V10M10 20V4M15 20V13M20 20V8"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'};
 const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 
 (function(){const s=document.createElement('style');s.textContent=`
 :root{--accent:#FF6A00;--ink:#141A22}
 #siteHeader{display:contents}
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.logo span{background:var(--accent)!important;color:#fff!important;box-shadow:0 6px 14px rgba(255,106,0,.28)}
+.logo{color:var(--ink)}
 .hd-top{background:#fff;border-bottom:1px solid #EEF0F3;font-size:13px;color:#6B7280}.hd-top .container{display:flex;gap:22px;align-items:center;min-height:38px}
 .hd-main{background:#fff}.hd-main-in{display:flex;align-items:center;gap:28px;min-height:88px}
 .hd-main .logo{font-size:26px;letter-spacing:-.5px}
@@ -49,6 +51,22 @@ const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</
 .hd-links a{padding:8px 14px;font-weight:700;font-size:14.5px;color:#1F2937;white-space:nowrap;border-radius:8px;text-transform:uppercase;letter-spacing:.2px}.hd-links a:hover{color:var(--accent)}
 @media(max-width:1100px){.hd-actions{gap:16px}.hd-ph-lines{display:none}.hd-ph-btn{width:40px;height:40px}.hd-ph-btn .ph-chev{display:none}.hd-ph-btn .ph-ico{display:block}.hd-ph-btn .ic{width:20px;height:20px}.hd-tools{gap:16px}.hd-cat{flex-basis:220px}}
 @media(max-width:700px){.hd-top{display:none}.hd-main-in{flex-wrap:wrap;gap:10px 12px;min-height:0;padding:12px 0}.hd-main .logo{font-size:22px;margin-right:auto}.hd-actions{order:2}.hd-search{order:3;flex:1 0 100%;max-width:none}.hd-search input{height:44px}.hd-tool{min-width:0}.hd-tool .t{display:none}.hd-tool .ic{width:27px;height:27px}.hd-tools{gap:14px}.hd-nav-in{min-height:48px}.hd-cat{flex-basis:auto}.hd-cat-btn{min-height:48px;padding:0 14px}.hd-cat-menu{position:fixed;left:0;right:0;top:auto;border-radius:0}.hd-ph-pop{right:-60px}}
+
+/* светлый подвал */
+footer{background:#F1F3F6!important;color:#4B5563!important;border-top:1px solid #E5E7EB}
+footer h4{color:var(--ink)!important}
+footer a{color:#4B5563!important}footer a:hover{color:var(--accent)!important}
+footer p,footer span{color:#6B7280!important}
+footer .logo{color:var(--ink)!important}
+footer .footer-bottom{border-top:1px solid #E1E5EA!important}
+
+/* светлый B2B-блок */
+.b2b-inner{background:linear-gradient(135deg,#FFF1E3 0%,#FFFFFF 70%)!important;color:var(--ink)!important;border:1px solid #F3D9C0!important;box-shadow:0 18px 40px rgba(20,26,34,.06)!important}
+.b2b-inner h2{color:var(--ink)!important}
+.b2b-inner>div>p,.b2b-inner p{color:#4B5563!important}
+.b2b-inner .kicker{background:#FFE3C9!important;color:#C2540A!important;border-color:transparent!important}
+.b2b-inner .promo{background:#fff!important;border:1px solid #E5E7EB!important}
+
 .pc-media{position:relative}.pc-ph{width:100%;height:100%;display:grid;place-items:center;font-weight:900;font-size:clamp(16px,2vw,24px);letter-spacing:-.5px;color:#9AA4B1;background:linear-gradient(145deg,#EEF1F5,#E3E8EE);text-align:center;padding:6px}
 .pc-badge{position:absolute;top:10px;left:10px;font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:99px;color:#fff;text-transform:uppercase;letter-spacing:.3px}.pc-badge.hit{background:#FF6A00}.pc-badge.new{background:#2E7CF6}
 .pc-tools{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
@@ -103,11 +121,11 @@ async function loadHdCats(){const el=document.getElementById('hdCats');if(!el)re
  el.innerHTML=HD_CATS_HTML}
 
 function renderFooter(s){const f=s.footer,h=s.header;
- const logo=h.logoImage?`<img src="${esc(h.logoImage)}" alt="" style="height:36px;width:auto">`:`<span style="background:#fff;color:#141A22">${esc(h.logoLetter)}</span>`;
+ const logo=h.logoImage?`<img src="${esc(h.logoImage)}" alt="" style="height:36px;width:auto">`:`<span>${esc(h.logoLetter)}</span>`;
  const cols=(f.columns||[]).map(c=>`<div><h4>${esc(c.title)}</h4>${(c.links||[]).map(l=>`<a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a>`).join('')}</div>`).join('');
  const contacts=`<div><h4>Контакты</h4>${phonesOf(f.phone).map(p=>`<a href="${esc(telUrl(p))}">${esc(p)}</a>`).join('')}${f.email?`<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`:''}${f.address?`<span style="display:block;margin:8px 0;font-size:14px">${esc(f.address)}</span>`:''}${f.workHours?`<span style="display:block;margin:8px 0;font-size:14px">${esc(f.workHours)}</span>`:''}${(f.socials||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>`;
  const phone=phonesOf(f.phone||h.phone)[0];
- return `<footer><div class="container footer-inner"><div><a class="logo" href="/" style="color:#fff">${logo}${esc(h.logoText)}</a><p style="margin:14px 0 0">${esc(f.about)}</p></div>${cols}${contacts}</div><div class="container footer-bottom"><span>${esc(f.copyright)}</span><span>${esc(f.bottomText)}</span></div></footer><div class="toast" id="toast">Добавлено в корзину</div><div class="mobile-bar"><a href="/catalog.html">Каталог</a>${phone?`<a href="${esc(telUrl(phone))}">Позвонить</a>`:''}<a class="btn btn-primary" href="/cart.html">Корзина</a></div>`}
+ return `<footer><div class="container footer-inner"><div><a class="logo" href="/">${logo}${esc(h.logoText)}</a><p style="margin:14px 0 0">${esc(f.about)}</p></div>${cols}${contacts}</div><div class="container footer-bottom"><span>${esc(f.copyright)}</span><span>${esc(f.bottomText)}</span></div></footer><div class="toast" id="toast">Добавлено в корзину</div><div class="mobile-bar"><a href="/catalog.html">Каталог</a>${phone?`<a href="${esc(telUrl(phone))}">Позвонить</a>`:''}<a class="btn btn-primary" href="/cart.html">Корзина</a></div>`}
 
 function header(){return `<div id="siteHeader">${renderHeader(SETTINGS)}</div>`}
 function footer(){return ''}
