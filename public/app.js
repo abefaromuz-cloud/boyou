@@ -4,25 +4,39 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const safeUrl=u=>{u=String(u||'').trim();return /^(https?:|tel:|mailto:|\/|#)/i.test(u)?u:'#'};
 const telUrl=p=>'tel:'+String(p||'').replace(/[^\d+]/g,'');
 const imgUrl=u=>{u=String(u||'').trim();if(!u)return '';return /^(https?:|data:|\/)/i.test(u)?u:'/'+u};
+const phonesOf=(...v)=>[...new Set(v.join(',').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean))];
 function cart(){try{return JSON.parse(localStorage.getItem('boyoucart')||'[]')}catch(e){return[]}}
-function setCart(c){localStorage.setItem('boyoucart',JSON.stringify(c));document.querySelectorAll('#cartCount').forEach(el=>el.textContent=c.reduce((s,i)=>s+i.qty,0))}
-function add(p){const c=cart();const f=c.find(i=>i.id===p.id);if(f)f.qty++;else c.push({id:p.id,qty:1});setCart(c);const t=document.getElementById('toast');if(t){t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600)}}
-const ICO={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',cart:'<path d="M3 4h2l2.4 11h10.2L20 7H6"/><circle cx="9" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',shield:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',truck:'<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'};
+function lsGet(k){try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+const favs=()=>lsGet('boyoufav'),cmps=()=>lsGet('boyoucmp');
+function badge(id,n){document.querySelectorAll('#'+id).forEach(el=>{el.textContent=n;el.style.display=n>0?'':'none'})}
+function updateCounts(){badge('cartCount',cart().reduce((s,i)=>s+i.qty,0));badge('favCount',favs().length);badge('cmpCount',cmps().length)}
+function setCart(c){localStorage.setItem('boyoucart',JSON.stringify(c));updateCounts()}
+function notify(msg){const t=document.getElementById('toast');if(!t)return;const old=t.dataset.t||t.textContent;t.dataset.t=old;t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>{t.classList.remove('show')},1800)}
+function toggleFav(id,btn){id=Number(id);const l=favs(),i=l.indexOf(id);if(i<0)l.push(id);else l.splice(i,1);localStorage.setItem('boyoufav',JSON.stringify(l));if(btn)btn.classList.toggle('on',i<0);updateCounts();notify(i<0?'Добавлено в избранное':'Удалено из избранного');if(window.onListChange)window.onListChange()}
+function toggleCmp(id,btn){id=Number(id);const l=cmps(),i=l.indexOf(id);if(i<0){if(l.length>=4){notify('В сравнении может быть не больше 4 товаров');return}l.push(id)}else l.splice(i,1);localStorage.setItem('boyoucmp',JSON.stringify(l));if(btn)btn.classList.toggle('on',i<0);updateCounts();notify(i<0?'Добавлено к сравнению':'Убрано из сравнения');if(window.onListChange)window.onListChange()}
+function add(p){const c=cart();const f=c.find(i=>i.id===p.id);if(f)f.qty++;else c.push({id:p.id,qty:1});setCart(c);notify('Добавлено в корзину')}
+const ICO={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',cmp:'<path d="M5 20V10M10 20V4M15 20V13M20 20V8"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',shield:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',truck:'<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'};
 const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 
 (function(){const s=document.createElement('style');s.textContent=`
 :root{--accent:#FF6A00;--ink:#141A22}
 #siteHeader{display:contents}
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.hd-top{background:#fff;border-bottom:1px solid #EEF0F3;font-size:13px;color:#6B7280}.hd-top .container{display:flex;gap:22px;align-items:center;min-height:38px}.hd-top a{color:#374151;font-weight:600}.hd-top .sp{margin-left:auto}
+.hd-top{background:#fff;border-bottom:1px solid #EEF0F3;font-size:13px;color:#6B7280}.hd-top .container{display:flex;gap:22px;align-items:center;min-height:38px}
 .hd-main{background:#fff}.hd-main-in{display:flex;align-items:center;gap:28px;min-height:88px}
 .hd-main .logo{font-size:26px;letter-spacing:-.5px}
-.hd-search{flex:1;max-width:620px;margin:0 auto;display:flex;background:#F3F4F6;border-radius:10px;overflow:hidden;border:1px solid transparent}.hd-search:focus-within{border-color:var(--accent);background:#fff}
+.hd-search{flex:1;max-width:560px;display:flex;background:#F3F4F6;border-radius:10px;overflow:hidden;border:1px solid transparent}.hd-search:focus-within{border-color:var(--accent);background:#fff}
 .hd-search input{flex:1;border:0;outline:0;background:transparent;font:inherit;padding:0 16px;height:48px;min-width:0}
 .hd-search button{width:58px;border:0;background:var(--accent);color:#fff;cursor:pointer;display:grid;place-items:center}
-.hd-actions{display:flex;align-items:center;gap:18px;margin-left:auto}
-.hd-cart{position:relative;display:flex;align-items:center;gap:9px;font-weight:700;color:var(--ink);padding:6px 4px}.hd-cart .ic{width:30px;height:30px}
-.hd-cart .cart-count{position:absolute;left:19px;top:-4px}
+.hd-actions{display:flex;align-items:center;gap:30px;margin-left:auto}
+.hd-phone{position:relative;display:flex;align-items:center;gap:8px}
+.hd-ph-lines a{display:block;font-weight:800;font-size:15.5px;line-height:1.4;white-space:nowrap;color:var(--ink)}.hd-ph-lines a:hover{color:var(--accent)}
+.hd-ph-btn{width:26px;height:26px;border-radius:50%;background:#F3F4F6;border:0;cursor:pointer;display:grid;place-items:center;color:#374151;padding:0}.hd-ph-btn .ph-ico{display:none}.ph-chev{font-size:13px;line-height:1;font-weight:400}
+.hd-ph-pop{display:none;position:absolute;right:0;top:calc(100% + 12px);background:#fff;border:1px solid #E5E7EB;border-radius:12px;box-shadow:0 18px 40px rgba(20,26,34,.16);padding:14px 18px;min-width:250px;z-index:70;flex-direction:column;gap:8px}
+.hd-phone.open .hd-ph-pop{display:flex}.hd-ph-pop a{font-weight:700;color:var(--ink)}.hd-ph-pop span{font-size:13px;color:#6B7280}
+.hd-tools{display:flex;gap:24px}
+.hd-tool{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:#374151;min-width:62px}.hd-tool .ic{width:30px;height:30px;color:var(--accent)}.hd-tool:hover{color:var(--accent)}
+.hd-tool .cart-count{position:absolute;top:-7px;left:50%;right:auto;margin-left:6px;background:#E11D2E}
 .hd-nav{background:#fff;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;position:sticky;top:0;z-index:60}
 .hd-nav-in{display:flex;align-items:stretch;gap:6px;min-height:56px}
 .hd-cat{position:relative;flex:0 0 260px}
@@ -33,10 +47,12 @@ const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</
 .hd-cat-menu a{display:flex;align-items:center;gap:12px;padding:11px 20px;font-weight:600;color:#1F2937}.hd-cat-menu a:hover{background:#FFF4EA;color:var(--accent)}.hd-cat-menu a i{font-style:normal;width:24px;text-align:center}.hd-cat-menu a em{margin-left:auto;font-style:normal;font-size:12px;color:#9CA3AF}
 .hd-links{display:flex;align-items:center;gap:6px;padding-left:14px;overflow-x:auto;scrollbar-width:none}.hd-links::-webkit-scrollbar{display:none}
 .hd-links a{padding:8px 14px;font-weight:700;font-size:14.5px;color:#1F2937;white-space:nowrap;border-radius:8px;text-transform:uppercase;letter-spacing:.2px}.hd-links a:hover{color:var(--accent)}
-@media(max-width:1000px){.hd-top .sp~a:first-of-type{display:none}.hd-cat{flex-basis:200px}.hd-cart-t{display:none}}
-@media(max-width:700px){.hd-top{display:none}.hd-main-in{flex-wrap:wrap;gap:10px 12px;min-height:0;padding:12px 0}.hd-main .logo{font-size:22px}.hd-actions{order:2}.hd-search{order:3;flex:1 0 100%;max-width:none}.hd-search input{height:44px}.hd-nav-in{min-height:48px}.hd-cat{flex-basis:auto}.hd-cat-btn{min-height:48px;padding:0 14px}.hd-cat-menu{position:fixed;left:0;right:0;top:auto;border-radius:0}}
+@media(max-width:1100px){.hd-actions{gap:16px}.hd-ph-lines{display:none}.hd-ph-btn{width:40px;height:40px}.hd-ph-btn .ph-chev{display:none}.hd-ph-btn .ph-ico{display:block}.hd-ph-btn .ic{width:20px;height:20px}.hd-tools{gap:16px}.hd-cat{flex-basis:220px}}
+@media(max-width:700px){.hd-top{display:none}.hd-main-in{flex-wrap:wrap;gap:10px 12px;min-height:0;padding:12px 0}.hd-main .logo{font-size:22px;margin-right:auto}.hd-actions{order:2}.hd-search{order:3;flex:1 0 100%;max-width:none}.hd-search input{height:44px}.hd-tool{min-width:0}.hd-tool .t{display:none}.hd-tool .ic{width:27px;height:27px}.hd-tools{gap:14px}.hd-nav-in{min-height:48px}.hd-cat{flex-basis:auto}.hd-cat-btn{min-height:48px;padding:0 14px}.hd-cat-menu{position:fixed;left:0;right:0;top:auto;border-radius:0}.hd-ph-pop{right:-60px}}
 .pc-media{position:relative}.pc-ph{width:100%;height:100%;display:grid;place-items:center;font-weight:900;font-size:clamp(16px,2vw,24px);letter-spacing:-.5px;color:#9AA4B1;background:linear-gradient(145deg,#EEF1F5,#E3E8EE);text-align:center;padding:6px}
 .pc-badge{position:absolute;top:10px;left:10px;font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:99px;color:#fff;text-transform:uppercase;letter-spacing:.3px}.pc-badge.hit{background:#FF6A00}.pc-badge.new{background:#2E7CF6}
+.pc-tools{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.pc-tool{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#6B7280;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.14);padding:0}.pc-tool .ic{width:17px;height:17px}.pc-tool:hover{color:var(--accent)}.pc-tool.on{background:var(--accent);color:#fff}
 .pc-meta{font-size:12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pc-meta:empty{display:none}
 .pc-av{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#374151}.pc-av i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 .cats{display:flex!important;flex-wrap:nowrap;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
@@ -49,13 +65,16 @@ const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</
 .two{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center}.two p{color:#4B5563;font-size:16px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.step{background:#fff;border:1px solid #E5E7EB;border-radius:18px;padding:24px}.step b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FF6A00;color:#fff;margin-bottom:12px}
 @media(max-width:1000px){.two{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+.cmp-wrap{overflow-x:auto;background:#fff;border:1px solid #E5E7EB;border-radius:14px}.cmp{border-collapse:collapse;width:100%;min-width:560px}.cmp th,.cmp td{padding:14px 16px;border-bottom:1px solid #EEF0F3;text-align:left;vertical-align:top;font-size:14px}.cmp th{width:150px;color:#6B7280;font-weight:600;background:#FAFBFC}.cmp td img{width:120px;height:120px;object-fit:cover;border-radius:10px;margin-bottom:8px}.cmp .x{background:none;border:0;color:#9CA3AF;cursor:pointer;font-size:13px;padding:0;margin-top:6px}.cmp .x:hover{color:#E11D2E}.cmp td a.nm{font-weight:800;display:block}
+.empty-box{background:#fff;border:1px dashed #D1D5DB;border-radius:16px;padding:48px 20px;text-align:center;color:#6B7280}.empty-box h3{color:var(--ink);margin:0 0 8px}
 `;document.head.appendChild(s)})();
 
 function avail(p){const s=Number(p.stock)||0,min=Number(p.minStock);if(s<=0)return{t:'Нет в наличии — под заказ',c:'#9CA3AF'};if(s<(isNaN(min)?5:Math.max(min,1)))return{t:'Мало',c:'#F59E0B'};if(s<100)return{t:'Много',c:'#16A34A'};return{t:'Очень много',c:'#16A34A'}}
 function productCard(p){const a=avail(p);
  const meta=[p.pack?'В упаковке: '+p.pack:'',p.volume?'Объём: '+p.volume:''].filter(Boolean).join(' · ');
- const badge=p.badge==='hit'?'<span class="pc-badge hit">Лидер продаж</span>':p.badge==='new'?'<span class="pc-badge new">Новинка</span>':'';
- return `<a class="card" href="/product.html?id=${p.id}"><div class="media pc-media">${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="pc-ph">${esc(p.sku||'BOYOU')}</div>`}${badge}</div><div class="body"><span class="sku">Арт. ${esc(p.sku||p.id)}</span><h3 title="${esc(p.name)}">${esc(p.name)}</h3><p class="pc-meta">${esc(meta)}</p><div class="pc-av"><i style="background:${a.c}"></i>${esc(a.t)}</div><div class="price-row"><div><span class="price">${money(p.price)}</span>${p.oldPrice?`<span class="old">${money(p.oldPrice)}</span>`:''}</div><button class="add" onclick="event.preventDefault();add({id:${p.id}})">В корзину</button></div></div></a>`}
+ const bdg=p.badge==='hit'?'<span class="pc-badge hit">Лидер продаж</span>':p.badge==='new'?'<span class="pc-badge new">Новинка</span>':'';
+ const tools=`<div class="pc-tools"><button type="button" class="pc-tool${favs().includes(Number(p.id))?' on':''}" title="В избранное" aria-label="В избранное" onclick="event.preventDefault();event.stopPropagation();toggleFav(${p.id},this)">${svg('heart')}</button><button type="button" class="pc-tool${cmps().includes(Number(p.id))?' on':''}" title="К сравнению" aria-label="К сравнению" onclick="event.preventDefault();event.stopPropagation();toggleCmp(${p.id},this)">${svg('cmp')}</button></div>`;
+ return `<a class="card" href="/product.html?id=${p.id}"><div class="media pc-media">${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="pc-ph">${esc(p.sku||'BOYOU')}</div>`}${bdg}${tools}</div><div class="body"><span class="sku">Арт. ${esc(p.sku||p.id)}</span><h3 title="${esc(p.name)}">${esc(p.name)}</h3><p class="pc-meta">${esc(meta)}</p><div class="pc-av"><i style="background:${a.c}"></i>${esc(a.t)}</div><div class="price-row"><div><span class="price">${money(p.price)}</span>${p.oldPrice?`<span class="old">${money(p.oldPrice)}</span>`:''}</div><button class="add" onclick="event.preventDefault();add({id:${p.id}})">В корзину</button></div></div></a>`}
 
 const DEFAULT_SETTINGS={header:{logoLetter:'B',logoText:'BOYOU',logoImage:'',notice:'',noticeActive:false,menu:[{label:'Каталог',url:'/catalog.html'},{label:'Доставка',url:'/page-delivery.html'},{label:'Партнёрам',url:'/page-partners.html'},{label:'О компании',url:'/page-about.html'},{label:'Контакты',url:'/page-contacts.html'}],phone:'+7 993 108-06-11',showPhone:true,showSearch:true,searchPlaceholder:'Поиск по каталогу…',showCart:true},footer:{about:'Официальный представитель BOYOU в России. Клеи-герметики, праймеры и материалы для вклейки автостёкол.',columns:[],phone:'+7 993 108-06-11',email:'sales@boyou.ru',address:'',workHours:'',socials:[],copyright:'© BOYOU',bottomText:''}};
 let SETTINGS=(()=>{try{const c=JSON.parse(localStorage.getItem('boyousettings'));if(c&&c.header&&c.footer)return c}catch(e){}return DEFAULT_SETTINGS})();
@@ -64,14 +83,17 @@ function renderHeader(s){const h=s.header,f=s.footer;
  const logo=h.logoImage?`<img src="${esc(h.logoImage)}" alt="${esc(h.logoText)}" style="height:40px;width:auto">`:`<span>${esc(h.logoLetter)}</span>`;
  const notice=h.noticeActive&&h.notice?`<div style="background:#FF6A00;color:#fff;text-align:center;padding:8px 14px;font-size:13.5px;font-weight:700">${esc(h.notice)}</div>`:'';
  const left=f.workHours||'Официальный представитель BOYOU в России';
- const phone=h.phone||f.phone;
- const top=`<div class="hd-top"><div class="container"><span>${esc(left)}</span><span class="sp"></span>${f.email?`<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`:''}${h.showPhone!==false&&phone?`<a href="${esc(telUrl(phone))}">${esc(phone)}</a>`:''}</div></div>`;
+ const phones=phonesOf(h.phone||f.phone).slice(0,3);
+ const top=`<div class="hd-top"><div class="container"><span>${esc(left)}</span></div></div>`;
  const search=h.showSearch?`<form class="hd-search" onsubmit="location.href='/catalog.html?q='+encodeURIComponent(document.getElementById('q').value);return false"><input id="q" placeholder="${esc(h.searchPlaceholder||'Поиск по каталогу…')}" autocomplete="off"><button type="submit" aria-label="Найти">${svg('search')}</button></form>`:'';
- const cartBtn=h.showCart!==false?`<a class="hd-cart" href="/cart.html" aria-label="Корзина">${svg('cart')}<span class="hd-cart-t">Корзина</span><span class="cart-count" id="cartCount">0</span></a>`:'';
- return notice+top+`<div class="hd-main"><div class="container hd-main-in"><a class="logo" href="/">${logo}${esc(h.logoText)}</a>${search}<div class="hd-actions">${cartBtn}</div></div></div><div class="hd-nav"><div class="container hd-nav-in"><div class="hd-cat" id="hdCat"><button class="hd-cat-btn" type="button" onclick="toggleCats(event)">${svg('menu')}<span>Каталог товаров</span><i>▼</i></button><div class="hd-cat-menu" id="hdCats"></div></div><nav class="hd-links">${(h.menu||[]).map(l=>`<a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a>`).join('')}</nav></div></div>`}
+ const popRows=phones.map(p=>`<a href="${esc(telUrl(p))}">${esc(p)}</a>`).join('')+(f.email?`<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`:'')+(f.workHours?`<span>${esc(f.workHours)}</span>`:'');
+ const phoneBlock=h.showPhone!==false&&phones.length?`<div class="hd-phone" id="hdPhone"><div class="hd-ph-lines">${phones.map(p=>`<a href="${esc(telUrl(p))}">${esc(p)}</a>`).join('')}</div><button class="hd-ph-btn" type="button" aria-label="Контакты" onclick="togglePhone(event)"><b class="ph-chev">▾</b><span class="ph-ico">${svg('phone')}</span></button><div class="hd-ph-pop">${popRows}</div></div>`:'';
+ const tools=`<div class="hd-tools"><a class="hd-tool" href="/favorites.html" aria-label="Избранное">${svg('heart')}<span class="t">Избранное</span><span class="cart-count" id="favCount" style="display:none">0</span></a><a class="hd-tool" href="/compare.html" aria-label="Сравнение">${svg('cmp')}<span class="t">Сравнение</span><span class="cart-count" id="cmpCount" style="display:none">0</span></a>${h.showCart!==false?`<a class="hd-tool" href="/cart.html" aria-label="Корзина">${svg('bag')}<span class="t">Корзина</span><span class="cart-count" id="cartCount" style="display:none">0</span></a>`:''}</div>`;
+ return notice+top+`<div class="hd-main"><div class="container hd-main-in"><a class="logo" href="/">${logo}${esc(h.logoText)}</a>${search}<div class="hd-actions">${phoneBlock}${tools}</div></div></div><div class="hd-nav"><div class="container hd-nav-in"><div class="hd-cat" id="hdCat"><button class="hd-cat-btn" type="button" onclick="toggleCats(event)">${svg('menu')}<span>Каталог товаров</span><i>▼</i></button><div class="hd-cat-menu" id="hdCats"></div></div><nav class="hd-links">${(h.menu||[]).map(l=>`<a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a>`).join('')}</nav></div></div>`}
 
+function togglePhone(e){e.stopPropagation();document.getElementById('hdPhone').classList.toggle('open')}
 function toggleCats(e){e.stopPropagation();document.getElementById('hdCat').classList.toggle('open')}
-document.addEventListener('click',e=>{const c=document.getElementById('hdCat');if(c&&!c.contains(e.target))c.classList.remove('open')});
+document.addEventListener('click',e=>{const c=document.getElementById('hdCat');if(c&&!c.contains(e.target))c.classList.remove('open');const p=document.getElementById('hdPhone');if(p&&!p.contains(e.target))p.classList.remove('open')});
 let HD_CATS_HTML=null;
 async function loadHdCats(){const el=document.getElementById('hdCats');if(!el)return;
  if(HD_CATS_HTML===null){try{const [cats,prods]=await Promise.all([API.get('/api/categories'),API.get('/api/products').catch(()=>[])]);
@@ -83,15 +105,15 @@ async function loadHdCats(){const el=document.getElementById('hdCats');if(!el)re
 function renderFooter(s){const f=s.footer,h=s.header;
  const logo=h.logoImage?`<img src="${esc(h.logoImage)}" alt="" style="height:36px;width:auto">`:`<span style="background:#fff;color:#141A22">${esc(h.logoLetter)}</span>`;
  const cols=(f.columns||[]).map(c=>`<div><h4>${esc(c.title)}</h4>${(c.links||[]).map(l=>`<a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a>`).join('')}</div>`).join('');
- const contacts=`<div><h4>Контакты</h4>${f.phone?`<a href="${esc(telUrl(f.phone))}">${esc(f.phone)}</a>`:''}${f.email?`<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`:''}${f.address?`<span style="display:block;margin:8px 0;font-size:14px">${esc(f.address)}</span>`:''}${f.workHours?`<span style="display:block;margin:8px 0;font-size:14px">${esc(f.workHours)}</span>`:''}${(f.socials||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>`;
- const phone=f.phone||h.phone;
+ const contacts=`<div><h4>Контакты</h4>${phonesOf(f.phone).map(p=>`<a href="${esc(telUrl(p))}">${esc(p)}</a>`).join('')}${f.email?`<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`:''}${f.address?`<span style="display:block;margin:8px 0;font-size:14px">${esc(f.address)}</span>`:''}${f.workHours?`<span style="display:block;margin:8px 0;font-size:14px">${esc(f.workHours)}</span>`:''}${(f.socials||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>`;
+ const phone=phonesOf(f.phone||h.phone)[0];
  return `<footer><div class="container footer-inner"><div><a class="logo" href="/" style="color:#fff">${logo}${esc(h.logoText)}</a><p style="margin:14px 0 0">${esc(f.about)}</p></div>${cols}${contacts}</div><div class="container footer-bottom"><span>${esc(f.copyright)}</span><span>${esc(f.bottomText)}</span></div></footer><div class="toast" id="toast">Добавлено в корзину</div><div class="mobile-bar"><a href="/catalog.html">Каталог</a>${phone?`<a href="${esc(telUrl(phone))}">Позвонить</a>`:''}<a class="btn btn-primary" href="/cart.html">Корзина</a></div>`}
 
 function header(){return `<div id="siteHeader">${renderHeader(SETTINGS)}</div>`}
 function footer(){return ''}
-function applySettings(){const h=document.getElementById('siteHeader'),f=document.getElementById('siteFooter');if(h)h.innerHTML=renderHeader(SETTINGS);if(f)f.innerHTML=renderFooter(SETTINGS);loadHdCats();setCart(cart())}
+function applySettings(){const h=document.getElementById('siteHeader'),f=document.getElementById('siteFooter');if(h)h.innerHTML=renderHeader(SETTINGS);if(f)f.innerHTML=renderFooter(SETTINGS);loadHdCats();updateCounts()}
 document.addEventListener('DOMContentLoaded',()=>{
  const h=document.getElementById('siteHeader');if(h)document.body.insertBefore(h,document.body.firstChild);
- const f=document.createElement('div');f.id='siteFooter';f.innerHTML=renderFooter(SETTINGS);document.body.appendChild(f);setCart(cart());loadHdCats();
+ const f=document.createElement('div');f.id='siteFooter';f.innerHTML=renderFooter(SETTINGS);document.body.appendChild(f);updateCounts();loadHdCats();
  fetch('/api/settings').then(r=>r.ok?r.json():null).then(s=>{if(s&&s.header&&s.footer){SETTINGS=s;localStorage.setItem('boyousettings',JSON.stringify(s));applySettings()}}).catch(()=>{})
 });

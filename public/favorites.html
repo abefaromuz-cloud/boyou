@@ -1,0 +1,9 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Избранное — BOYOU</title><link rel="stylesheet" href="/styles.css"></head><body><div id="app"></div><section class="section"><div class="container"><div class="section-head"><div><h2>Избранное</h2><p id="sub"></p></div></div><div class="grid" id="list"></div><div class="empty-box" id="empty" style="display:none"><h3>В избранном пока пусто</h3><p>Нажмите на сердечко в карточке товара, чтобы сохранить его здесь.</p><a class="btn btn-primary" href="/catalog.html">Перейти в каталог</a></div></div></section>
+<script src="/app.js"></script><script>document.getElementById('app').innerHTML=header();
+let ALL=[];
+function draw(){const ids=favs();const items=ids.map(id=>ALL.find(p=>Number(p.id)===id)).filter(Boolean);
+document.getElementById('list').innerHTML=items.map(productCard).join('');
+document.getElementById('empty').style.display=items.length?'none':'';
+document.getElementById('sub').textContent=items.length?('Товаров: '+items.length):''}
+window.onListChange=draw;
+(async()=>{try{ALL=await API.get('/api/products')}catch(e){}draw()})();</script></body></html>

@@ -1,0 +1,13 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Сравнение — BOYOU</title><link rel="stylesheet" href="/styles.css"></head><body><div id="app"></div><section class="section"><div class="container"><div class="section-head"><div><h2>Сравнение товаров</h2><p id="sub"></p></div></div><div id="box"></div><div class="empty-box" id="empty" style="display:none"><h3>Нет товаров для сравнения</h3><p>Нажмите на значок сравнения в карточке товара. Можно сравнить до 4 товаров.</p><a class="btn btn-primary" href="/catalog.html">Перейти в каталог</a></div></div></section>
+<script src="/app.js"></script><script>document.getElementById('app').innerHTML=header();
+let ALL=[],CATS=[];
+function draw(){const items=cmps().map(id=>ALL.find(p=>Number(p.id)===id)).filter(Boolean);
+document.getElementById('empty').style.display=items.length?'none':'';document.getElementById('sub').textContent=items.length?('Товаров: '+items.length):'';
+if(!items.length){document.getElementById('box').innerHTML='';return}
+const catName=p=>{const c=CATS.find(c=>c.id===p.categoryId);return c?c.name:''};
+const rows=[['Артикул',p=>p.sku||''],['Категория',catName],['Цена',p=>money(p.price)],['Объём',p=>p.volume||''],['В упаковке',p=>p.pack||''],['Цвет',p=>p.color||''],['Наличие',p=>avail(p).t]];
+const head=`<tr><th></th>${items.map(p=>`<td><a href="/product.html?id=${p.id}">${p.image?`<img src="${esc(p.image)}" alt="">`:''}</a><a class="nm" href="/product.html?id=${p.id}">${esc(p.name)}</a><button class="btn btn-primary" style="padding:9px 14px;margin-top:8px" onclick="add({id:${p.id}})">В корзину</button><br><button class="x" onclick="toggleCmp(${p.id})">Убрать из сравнения</button></td>`).join('')}</tr>`;
+const body=rows.filter(r=>items.some(p=>r[1](p))).map(r=>`<tr><th>${r[0]}</th>${items.map(p=>`<td>${esc(r[1](p)||'—')}</td>`).join('')}</tr>`).join('');
+document.getElementById('box').innerHTML=`<div class="cmp-wrap"><table class="cmp">${head}${body}</table></div>`}
+window.onListChange=draw;
+(async()=>{try{ALL=await API.get('/api/products')}catch(e){}try{CATS=await API.get('/api/categories')}catch(e){}draw()})();</script></body></html>
