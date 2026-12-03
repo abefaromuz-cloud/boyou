@@ -28,6 +28,7 @@ if(t==='stock'){[PRODUCTS,CATS]=await Promise.all([api('/api/admin/products'),ap
 if(t==='cats'){const c2=await api('/api/admin/categories');c.innerHTML='<div class="section-head"><h2>Категории</h2><button class="btn btn-primary" onclick="addCat()">Добавить</button></div><div class="grid">'+c2.map(x=>`<div class="card"><div class="body"><h3>${esc(x.icon)} ${esc(x.name)}</h3><div><button class="btn btn-light" onclick="renameCat(${x.id})">Переименовать</button> <button class="btn btn-light" onclick="del('/api/admin/categories/${x.id}','cats')">Удалить</button></div></div></div>`).join('')+'</div>'}
 if(t==='banners'){const b=await api('/api/admin/banners');c.innerHTML='<div class="section-head"><h2>Баннеры</h2><button class="btn btn-primary" onclick="editBanner()">Добавить</button></div><div class="grid">'+b.map(x=>`<div class="card"><div class="body"><h3>${esc(x.title)}</h3><p>${esc(x.lead)}</p><button class="btn btn-light" onclick='editBanner(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button> <button class="btn btn-light" onclick="del('/api/admin/banners/${x.id}','banners')">Удалить</button></div></div>`).join('')+'</div>'}
 if(t==='promos'){const p=await api('/api/admin/promo-cards');c.innerHTML='<div class="section-head"><h2>Промо-карточки</h2></div><div class="grid">'+p.map(x=>`<div class="card"><div class="body"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p><button class="btn btn-light" onclick='editPromo(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button></div></div>`).join('')+'</div>'}
+if(t==='pages'){await renderPagesAdmin()}
 if(t==='orders'){const o=await api('/api/admin/orders');c.innerHTML='<div class="section-head"><h2>Заказы</h2></div>'+(o.map(x=>`<div class="card" style="margin-bottom:12px"><div class="body"><b>Заказ №${x.id}</b><p>${esc(x.customer.name)}, ${esc(x.customer.phone)}</p><p>${(x.items||[]).map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</p><p><b>${money(x.total)}</b> · ${esc(x.status)}</p><select onchange="setStatus(${x.id},this.value)">${['new','paid','shipped','done','cancelled'].map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join('')}</select><p style="${hint}">При статусе cancelled товар автоматически возвращается на склад.</p></div></div>`).join('')||'<p>Заказов пока нет.</p>')}
 if(t==='password'){c.innerHTML=`<div class="section-head"><h2>Смена пароля</h2></div><div class="card" style="max-width:460px;padding:24px"><label style="${lbl}">Текущий пароль<input id="op" type="password" style="${inp}"></label><label style="${lbl}">Новый пароль (не короче 8 символов)<input id="np" type="password" style="${inp}"></label><button class="btn btn-primary" onclick="changePass()">Сохранить</button><p id="pmsg"></p></div>`}
 if(t==='layout'){const s=await api('/api/admin/settings');renderLayout(s)}
@@ -136,7 +137,7 @@ c.innerHTML=`<div class="section-head"><div><h2>Шапка и подвал</h2><
 <label style="${lbl}">Буква в логотипе (если нет картинки)<input id="h_logoLetter" value="${esc(h.logoLetter)}" maxlength="3" style="${inp}"></label>
 <label style="${lbl}">Картинка логотипа ${h.logoImage?`(сейчас: <a href="${esc(h.logoImage)}" target="_blank">открыть</a>)`:''}<input id="h_logoFile" type="file" accept="image/png,image/jpeg,image/webp" style="${inp}"></label>
 ${h.logoImage?`<label style="${lbl}"><input id="h_removeLogo" type="checkbox"> Удалить картинку логотипа</label><br>`:''}
-<label style="${lbl}">Телефон<input id="h_phone" value="${esc(h.phone)}" style="${inp}"></label>
+<label style="${lbl}">Телефон <span style="${hint}">(можно два номера через запятую)</span><input id="h_phone" value="${esc(h.phone)}" style="${inp}"></label>
 <label style="${lbl}">Текст в строке поиска<input id="h_search" value="${esc(h.searchPlaceholder)}" style="${inp}"></label>
 <label style="${lbl}">Пункты меню <span style="${hint}">— по одному в строке: Название | ссылка</span><textarea id="h_menu" rows="6" style="${inp}">${esc(linksToLines(h.menu))}</textarea></label>
 <label style="${lbl}">Объявление над шапкой<input id="h_notice" value="${esc(h.notice)}" placeholder="Например: Скидка 10% на комплекты до конца месяца" style="${inp}"></label>
@@ -147,7 +148,7 @@ ${h.logoImage?`<label style="${lbl}"><input id="h_removeLogo" type="checkbox"> �
 <div class="card" style="padding:24px"><h3 style="margin-top:0">Подвал сайта и верхняя полоса с контактами</h3>
 <label style="${lbl}">Описание компании<textarea id="f_about" rows="3" style="${inp}">${esc(f.about)}</textarea></label>
 <label style="${lbl}">Колонки со ссылками <span style="${hint}">— название колонки начинается с «##», ниже ссылки: Название | ссылка</span><textarea id="f_cols" rows="10" style="${inp}">${esc(colsToText(f.columns))}</textarea></label>
-<label style="${lbl}">Телефон<input id="f_phone" value="${esc(f.phone)}" style="${inp}"></label>
+<label style="${lbl}">Телефон <span style="${hint}">(можно два номера через запятую)</span><input id="f_phone" value="${esc(f.phone)}" style="${inp}"></label>
 <label style="${lbl}">Email<input id="f_email" value="${esc(f.email)}" style="${inp}"></label>
 <label style="${lbl}">Адрес<input id="f_address" value="${esc(f.address)}" style="${inp}"></label>
 <label style="${lbl}">Часы работы <span style="${hint}">(показываются и в верхней полосе)</span><input id="f_hours" value="${esc(f.workHours)}" placeholder="Ежедневно с 9:00 до 20:00" style="${inp}"></label>
@@ -167,7 +168,62 @@ async function changePass(){const m=document.getElementById('pmsg');try{await ap
 async function del(u,tab){if(!confirm('Удалить?'))return;try{await api(u,'DELETE');show(tab)}catch(e){alert(e.message)}}
 async function addCat(){const n=prompt('Название категории:');if(!n)return;await api('/api/admin/categories','POST',{name:n,icon:'📦'});show('cats')}
 async function renameCat(id){const c=(await api('/api/admin/categories')).find(x=>x.id===id);const n=prompt('Новое название:',c.name);if(!n)return;const i=prompt('Иконка (эмодзи):',c.icon);await api('/api/admin/categories/'+id,'PUT',{name:n,icon:i||c.icon});show('cats')}
-function editBanner(x={}){const title=prompt('Заголовок:',x.title||'');const lead=prompt('Подзаголовок:',x.lead||'');const data={title,lead,active:true,order:x.order||1};(x.id?api('/api/admin/banners/'+x.id,'PUT',data):api('/api/admin/banners','POST',data)).then(()=>show('banners'))}
-function editPromo(x){const title=prompt('Заголовок:',x.title);const text=prompt('Текст:',x.text);const buttonText=prompt('Текст кнопки:',x.buttonText);const buttonUrl=prompt('Ссылка кнопки:',x.buttonUrl);api('/api/admin/promo-cards/'+x.id,'PUT',{title,text,buttonText,buttonUrl,active:true}).then(()=>show('promos'))}
+
+/* ---------- PAGES (СТРАНИЦЫ САЙТА) ---------- */
+let PG_LIST=[];
+async function renderPagesAdmin(){const c=document.getElementById('content');PG_LIST=await api('/api/admin/pages');
+c.innerHTML='<div class="section-head"><div><h2>Страницы</h2><p>Тексты страниц сайта. Нажмите «Изменить», чтобы поправить заголовок и текст.</p></div><button class="btn btn-primary" onclick="editPage(\'\')">+ Новая страница</button></div><div class="grid">'+PG_LIST.map(x=>`<div class="card"><div class="body"><span class="sku">/page-${esc(x.slug)}.html${x.published?'':' · скрыта'}${x.modified&&x.builtin?' · изменена':''}</span><h3>${esc(x.title)}</h3><p>${esc(x.subtitle||'')}</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-light" style="${sbtn}" onclick="editPage('${esc(x.slug)}')">Изменить</button><a class="btn btn-light" style="${sbtn}" href="/page-${esc(x.slug)}.html" target="_blank">Открыть</a>${x.builtin?(x.modified?`<button class="btn btn-light" style="${sbtn}" onclick="resetPage('${esc(x.slug)}',true)">Сбросить к исходному</button>`:''):`<button class="btn btn-light" style="${sbtn};color:#DC2626" onclick="resetPage('${esc(x.slug)}',false)">Удалить</button>`}</div></div></div>`).join('')+'</div>'}
+function pgIns(open,close){const t=document.getElementById('pg_body');const a=t.selectionStart,b=t.selectionEnd;const sel=t.value.slice(a,b);t.value=t.value.slice(0,a)+open+sel+close+t.value.slice(b);t.focus();t.selectionStart=a+open.length;t.selectionEnd=a+open.length+sel.length}
+function pgLink(){const u=prompt('Адрес ссылки (например /catalog.html или https://…):','/catalog.html');if(u)pgIns('<a href="'+u.replace(/"/g,'')+'">','</a>')}
+function pgBtn(){const u=prompt('Куда ведёт кнопка:','/catalog.html');if(u)pgIns('<a class="btn btn-primary" href="'+u.replace(/"/g,'')+'">','</a>')}
+function editPage(slug){const x=PG_LIST.find(p=>p.slug===slug)||{published:true,title:'',subtitle:'',body:'',seoTitle:'',seoDescription:''};const isNew=!x.slug;
+const tb='padding:6px 10px;font-size:12.5px';
+openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">${isNew?'Новая страница':'Изменить страницу'}</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
+<label style="${lbl}">Заголовок страницы *<input id="pg_title" value="${esc(x.title)}" style="${inp}"></label>
+<label style="${lbl}">Подзаголовок <span style="${hint}">(необязательно, под заголовком)</span><input id="pg_sub" value="${esc(x.subtitle||'')}" style="${inp}"></label>
+<label style="${lbl}">Адрес страницы ${isNew?'<span style="'+hint+'">— латиницей, например: guarantee → страница откроется как /page-guarantee.html</span>':''}<input id="pg_slug" value="${esc(x.slug||'')}" ${isNew?'':'disabled'} placeholder="guarantee" style="${inp}"></label>
+<div style="${lbl}">Текст страницы <span style="${hint}">— можно использовать кнопки ниже или писать HTML</span></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<h2 class=&quot;ab-h2&quot;>','</h2>')">Заголовок</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<p>','</p>')">Абзац</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<b>','</b>')">Жирный</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<ul>\\n<li>','</li>\\n</ul>')">Список</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<div class=&quot;ab-text&quot;><p>','</p></div>')">Блок с рамкой</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgLink()">Ссылка</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgBtn()">Кнопка</button></div>
+<textarea id="pg_body" rows="16" style="${inp};font-family:ui-monospace,Consolas,monospace;font-size:13px;margin-top:0">${esc(x.body||'')}</textarea>
+<p style="${hint};margin:-6px 0 14px">Подстановки из «Шапка и подвал»: {{phone}} — телефоны, {{email}}, {{address}}, {{workHours}}. Если значение пустое, блок с атрибутом data-need="…" скрывается.</p>
+<label style="${lbl}">Заголовок для поисковиков (SEO)<input id="pg_seot" value="${esc(x.seoTitle||'')}" style="${inp}"></label>
+<label style="${lbl}">Описание для поисковиков (SEO)<textarea id="pg_seod" rows="2" style="${inp}">${esc(x.seoDescription||'')}</textarea></label>
+<label style="${lbl};margin-bottom:18px"><input id="pg_pub" type="checkbox" ${x.published!==false?'checked':''}> Страница опубликована</label>
+<p id="pg_err" style="color:#DC2626;font-weight:700"></p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" onclick="savePage(${isNew?'true':'false'},false)">Сохранить</button><button class="btn btn-light" onclick="savePage(${isNew?'true':'false'},true)">Сохранить и открыть</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,940)}
+async function savePage(isNew,openAfter){const g=id=>document.getElementById(id);const err=g('pg_err');err.textContent='';
+const data={title:g('pg_title').value.trim(),subtitle:g('pg_sub').value.trim(),body:g('pg_body').value,seoTitle:g('pg_seot').value.trim(),seoDescription:g('pg_seod').value.trim(),published:g('pg_pub').checked};
+if(!data.title){err.textContent='Укажите заголовок страницы';return}
+const slug=g('pg_slug').value.trim().toLowerCase();if(isNew){if(!slug){err.textContent='Укажите адрес страницы латиницей';return}data.slug=slug}
+try{if(isNew)await api('/api/admin/pages','POST',data);else await api('/api/admin/pages/'+slug,'PUT',data);closeModal();await renderPagesAdmin();if(openAfter)window.open('/page-'+slug+'.html','_blank')}catch(e){err.textContent=e.message}}
+async function resetPage(slug,builtin){if(!confirm(builtin?'Вернуть исходный текст страницы? Ваши правки будут удалены.':'Удалить страницу?'))return;try{await api('/api/admin/pages/'+slug,'DELETE');renderPagesAdmin()}catch(e){alert(e.message)}}
+
+/* ---------- БАННЕРЫ И ПРОМО-КАРТОЧКИ С ЗАГРУЗКОЙ ФОТО ---------- */
+let IMG_NEW='';
+async function pickImage(input,previewId,max){const f=input.files[0];if(!f)return;const d=await resizeImage(f,max||1800);if(!d){alert('Не удалось прочитать картинку');return}IMG_NEW=d;const el=document.getElementById(previewId);if(el){el.src=d;el.style.display='block'}}
+function editBanner(x){x=x||{};IMG_NEW='';
+openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">${x.id?'Изменить баннер':'Новый баннер'}</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
+<label style="${lbl}">Заголовок <span style="${hint}">— &lt;b&gt;слово&lt;/b&gt; выделяет слово цветом, &lt;br&gt; переносит строку</span><input id="bn_title" value="${esc(x.title||'')}" style="${inp}"></label>
+<label style="${lbl}">Подзаголовок<textarea id="bn_lead" rows="3" style="${inp}">${esc(x.lead||'')}</textarea></label>
+<label style="${lbl}">Фото баннера <span style="${hint}">— лучше широкое, от 1600 px; текст ложится слева, главное на фото — справа</span><input type="file" accept="image/png,image/jpeg,image/webp" onchange="pickImage(this,'bn_prev',1800)" style="${inp}"></label>
+<img id="bn_prev" src="${esc(x.image||'')}" style="max-width:100%;max-height:200px;border-radius:12px;margin-bottom:14px;${x.image?'':'display:none'}">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><label style="${lbl}">Порядок<input id="bn_order" type="number" value="${x.order||1}" style="${inp}"></label><label style="${lbl}"><br><input id="bn_active" type="checkbox" ${x.active!==false?'checked':''}> Показывать на сайте</label></div>
+<p id="bn_err" style="color:#DC2626;font-weight:700"></p>
+<div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="saveBanner(${x.id||0})">Сохранить</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,720)}
+async function saveBanner(id){const g=i=>document.getElementById(i);const data={title:g('bn_title').value.trim(),lead:g('bn_lead').value.trim(),order:Number(g('bn_order').value)||1,active:g('bn_active').checked};if(IMG_NEW)data.imageDataUrl=IMG_NEW;
+try{if(id)await api('/api/admin/banners/'+id,'PUT',data);else await api('/api/admin/banners','POST',data);closeModal();show('banners')}catch(e){g('bn_err').textContent=e.message}}
+function editPromo(x){x=x||{};IMG_NEW='';
+openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">Промо-карточка справа</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
+<label style="${lbl}">Заголовок<input id="pr_title" value="${esc(x.title||'')}" style="${inp}"></label>
+<label style="${lbl}">Текст<input id="pr_text" value="${esc(x.text||'')}" style="${inp}"></label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><label style="${lbl}">Текст кнопки<input id="pr_btn" value="${esc(x.buttonText||'')}" style="${inp}"></label><label style="${lbl}">Ссылка<input id="pr_url" value="${esc(x.buttonUrl||'')}" placeholder="/catalog.html" style="${inp}"></label></div>
+<label style="${lbl}">Фото карточки <span style="${hint}">(необязательно; без фото будет цветной фон)</span><input type="file" accept="image/png,image/jpeg,image/webp" onchange="pickImage(this,'pr_prev',1200)" style="${inp}"></label>
+<img id="pr_prev" src="${esc(x.image||'')}" style="max-width:100%;max-height:180px;border-radius:12px;margin-bottom:14px;${x.image?'':'display:none'}">
+<label style="${lbl};margin-bottom:14px"><input id="pr_active" type="checkbox" ${x.active!==false?'checked':''}> Показывать на сайте</label>
+<p id="pr_err" style="color:#DC2626;font-weight:700"></p>
+<div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="savePromo(${x.id||0})">Сохранить</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,720)}
+async function savePromo(id){const g=i=>document.getElementById(i);const data={title:g('pr_title').value.trim(),text:g('pr_text').value.trim(),buttonText:g('pr_btn').value.trim(),buttonUrl:g('pr_url').value.trim(),active:g('pr_active').checked};if(IMG_NEW)data.imageDataUrl=IMG_NEW;
+try{await api('/api/admin/promo-cards/'+id,'PUT',data);closeModal();show('promos')}catch(e){g('pr_err').textContent=e.message}}
+
 async function setStatus(id,status){await api('/api/admin/orders/'+id,'PUT',{status});show('orders')}
 (async()=>{if(token){try{await api('/api/admin/me');show('products')}catch(e){token='';sessionStorage.removeItem('boyouadmintoken')}}})();

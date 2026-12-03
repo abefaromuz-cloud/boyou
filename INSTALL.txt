@@ -1,0 +1,16 @@
+BOYOU — админка: страницы, баннеры, промо-карточки
+
+Куда класть файлы (путь от корня репозитория):
+  server.js                  -> в корень (заменить)
+  public/admin.html          -> заменить
+  public/admin.js            -> заменить
+  public/page.html           -> новый
+  public/page-about.html     -> новый/заменить
+  public/page-delivery.html  -> новый/заменить
+  public/page-partners.html  -> новый/заменить
+  public/page-contacts.html  -> новый/заменить
+
+Важно: страницы используют public/app.js из предыдущего архива (boyou-site-full.zip).
+Если он ещё не установлен — сначала поставьте его.
+
+После деплоя: войдите в админку (Ctrl+F5) -> кнопка «Страницы».

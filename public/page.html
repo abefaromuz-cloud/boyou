@@ -1,0 +1,52 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BOYOU</title><meta name="description" content="" id="metaDesc"><link rel="stylesheet" href="/styles.css">
+<style>
+.ab-head{background:linear-gradient(135deg,#FFF1E3 0%,#FFFFFF 70%);border-bottom:1px solid #F3D9C0;padding:44px 0 40px}
+.ab-crumbs{font-size:13px;color:#6B7280;margin-bottom:14px}.ab-crumbs a{color:#6B7280}.ab-crumbs a:hover{color:var(--accent)}
+.ab-head h1{margin:0 0 8px;font-size:clamp(30px,4vw,46px);letter-spacing:-1px}
+.ab-head p{margin:0;color:#4B5563;font-size:18px;max-width:760px}
+.ab-wrap{padding:44px 0 60px;min-height:300px}
+.ab-intro{display:grid;grid-template-columns:1.25fr .75fr;gap:32px;align-items:start}
+.ab-intro p{margin:0 0 14px;font-size:16.5px;line-height:1.7;color:#374151}
+.ab-facts{display:grid;gap:12px}
+.ab-fact{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:18px 20px}
+.ab-fact b{display:block;font-size:30px;line-height:1.1;color:var(--accent);letter-spacing:-.5px}.ab-fact span{color:#6B7280;font-size:14px}
+.ab-h2{font-size:clamp(24px,3vw,32px);margin:46px 0 20px;letter-spacing:-.6px}
+.ab-wrap>.ab-h2:first-child{margin-top:0}
+.ab-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.ab-grid.three{grid-template-columns:repeat(3,1fr)}
+.ab-card{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:22px 24px}
+.ab-card .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#FFF1E3;color:var(--accent);font-weight:800;margin-bottom:12px}
+.ab-card h3{margin:0 0 8px;font-size:18px}.ab-card p{margin:0;color:#4B5563;line-height:1.6}
+.ab-text{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:26px 28px;margin-top:18px}
+.ab-wrap>.ab-text:first-child{margin-top:0}
+.ab-text p{margin:0 0 12px;line-height:1.7;color:#374151;font-size:16px}.ab-text p:last-child{margin:0}
+.ab-wrap ul,.ab-wrap ol{line-height:1.7;color:#374151}
+.ab-wrap p{line-height:1.7}
+.ab-rep{margin:46px 0 0;background:linear-gradient(135deg,#FFF1E3 0%,#FFFFFF 70%);border:1px solid #F3D9C0;border-radius:18px;padding:28px 30px;display:flex;gap:24px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.ab-rep h3{margin:0 0 6px;font-size:22px}.ab-rep p{margin:0;color:#4B5563;max-width:640px;line-height:1.6}
+.ab-acts{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:900px){.ab-intro{grid-template-columns:1fr}.ab-grid.three{grid-template-columns:1fr}}
+@media(max-width:700px){.ab-grid{grid-template-columns:1fr}.ab-head{padding:30px 0}}
+</style></head><body><div id="app"></div>
+<section class="ab-head"><div class="container"><div class="ab-crumbs"><a href="/">Главная</a> / <span id="crumb"></span></div><h1 id="pgTitle"></h1><p id="pgSub"></p></div></section>
+<main class="container ab-wrap" id="pageBody"></main>
+<script src="/app.js"></script><script>
+document.getElementById('app').innerHTML=header();
+(async()=>{
+ const slug=(location.pathname.match(/page-([a-z0-9-]+)\.html/)||[])[1]||'';
+ let pg=null,s=SETTINGS;
+ try{pg=await API.get('/api/pages/'+slug)}catch(e){}
+ try{const r=await API.get('/api/settings');if(r&&r.header&&r.footer)s=r}catch(e){}
+ const box=document.getElementById('pageBody');
+ if(!pg){document.title='Страница не найдена — BOYOU';document.getElementById('crumb').textContent='Страница не найдена';document.getElementById('pgTitle').textContent='Страница не найдена';box.innerHTML='<div class="empty-box"><h3>Такой страницы нет</h3><p>Возможно, она скрыта или адрес введён неверно.</p><a class="btn btn-primary" href="/">На главную</a></div>';return}
+ const f=s.footer||{},h=s.header||{};const phones=phonesOf(h.phone||f.phone);
+ const tokens={phone:esc(phones.join(' · ')),tel:(phones[0]||'').replace(/[^\d+]/g,''),phoneLinks:phones.map(p=>`<a href="${esc(telUrl(p))}">${esc(p)}</a>`).join('<br>'),email:esc(f.email||''),address:esc(f.address||''),workHours:esc(f.workHours||'')};
+ document.title=pg.seoTitle||(pg.title+' — BOYOU');
+ document.getElementById('metaDesc').setAttribute('content',pg.seoDescription||'');
+ document.getElementById('crumb').textContent=pg.title;
+ document.getElementById('pgTitle').textContent=pg.title;
+ const sub=document.getElementById('pgSub');if(pg.subtitle)sub.textContent=pg.subtitle;else sub.remove();
+ box.innerHTML=String(pg.body||'').replace(/\{\{(\w+)\}\}/g,(m,k)=>k in tokens?tokens[k]:m);
+ box.querySelectorAll('[data-need]').forEach(el=>{if(!tokens[el.dataset.need])el.remove()});
+})();
+</script></body></html>

@@ -5,7 +5,7 @@ const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
 
 const DEFAULT_SETTINGS={
   header:{logoLetter:'B',logoText:'BOYOU',logoImage:'',notice:'',noticeActive:false,
-    menu:[{label:'Каталог',url:'/catalog.html'},{label:'Доставка',url:'/page-delivery.html'},{label:'Партнёрам',url:'/page-partners.html'},{label:'Контакты',url:'/page-contacts.html'}],
+    menu:[{label:'О нас',url:'/page-about.html'},{label:'Доставка',url:'/page-delivery.html'},{label:'Партнёрам',url:'/page-partners.html'},{label:'Контакты',url:'/page-contacts.html'}],
     phone:'+7 993 108-06-11',showPhone:true,showSearch:true,searchPlaceholder:'Поиск…',showCart:true},
   footer:{about:'Профессиональные автогерметики, праймеры, клеи и материалы для автосервиса.',
     columns:[{title:'Каталог',links:[{label:'Все товары',url:'/catalog.html'},{label:'Клей для автостёкол',url:'/catalog.html'},{label:'Праймеры',url:'/catalog.html'}]},
@@ -20,10 +20,10 @@ function cleanSettings(b,cur){
   const h=b.header||{},f=b.footer||{},ch=cur.header,cf=cur.footer;
   return{
     header:{logoLetter:str(h.logoLetter??ch.logoLetter,3),logoText:str(h.logoText??ch.logoText,40),logoImage:ch.logoImage,notice:str(h.notice??ch.notice,200),noticeActive:!!(h.noticeActive??ch.noticeActive),
-      menu:Array.isArray(h.menu)?links(h.menu):ch.menu,phone:str(h.phone??ch.phone,40),showPhone:!!(h.showPhone??ch.showPhone),showSearch:!!(h.showSearch??ch.showSearch),searchPlaceholder:str(h.searchPlaceholder??ch.searchPlaceholder,60),showCart:!!(h.showCart??ch.showCart)},
+      menu:Array.isArray(h.menu)?links(h.menu):ch.menu,phone:str(h.phone??ch.phone,80),showPhone:!!(h.showPhone??ch.showPhone),showSearch:!!(h.showSearch??ch.showSearch),searchPlaceholder:str(h.searchPlaceholder??ch.searchPlaceholder,60),showCart:!!(h.showCart??ch.showCart)},
     footer:{about:str(f.about??cf.about,600),
       columns:Array.isArray(f.columns)?f.columns.slice(0,6).map(c=>({title:str(c&&c.title,60),links:links(c&&c.links)})).filter(c=>c.title):cf.columns,
-      phone:str(f.phone??cf.phone,40),email:str(f.email??cf.email,100),address:str(f.address??cf.address,200),workHours:str(f.workHours??cf.workHours,100),
+      phone:str(f.phone??cf.phone,80),email:str(f.email??cf.email,100),address:str(f.address??cf.address,200),workHours:str(f.workHours??cf.workHours,100),
       socials:Array.isArray(f.socials)?links(f.socials):cf.socials,copyright:str(f.copyright??cf.copyright,100),bottomText:str(f.bottomText??cf.bottomText,150)}
   };
 }
@@ -46,6 +46,35 @@ function logStock(db,pr,type,qty,before,after,note,by){
   db.stockLog.push({id:nextId(db.stockLog),at:new Date().toISOString(),productId:pr.id,name:pr.name,sku:pr.sku||'',type,qty,before,after,note:str(note,200),by:by||''});
   if(db.stockLog.length>3000)db.stockLog=db.stockLog.slice(-3000);
 }
+
+/* ===== Страницы сайта: стартовый текст + правки из админки (db.pages) ===== */
+const DEFAULT_PAGES=[
+ {slug:'about',title:'О нас',subtitle:'Boyou Sealant (БОЮ АВТОГЕРМЕТИК)',seoTitle:'О нас — Boyou Sealant (БОЮ АВТОГЕРМЕТИК) | BOYOU',seoDescription:'Zhengzhou Boyou Sealant Co., Ltd. — производитель полиуретановых клеев и герметиков из Чжэнчжоу, Китай. BOYOU — официальный представитель в России.',body:`<div class="ab-intro"><div><p><b>Zhengzhou Boyou Sealant Co., Ltd.</b> — это инновационная компания, специализирующаяся на производстве и поставке высококачественных клеевых и герметизирующих материалов. Основанная в Чжэнчжоу, Китай, компания стала ведущим поставщиком полиуретановых клеев и герметиков, используемых в самых разных отраслях, включая автомобильную, строительную и промышленную.</p></div><div class="ab-facts"><div class="ab-fact"><b>21+</b><span>лет на рынке клеевых и герметизирующих материалов</span></div><div class="ab-fact"><b>50+</b><span>стран, в которые экспортируется продукция</span></div><div class="ab-fact"><b>Чжэнчжоу</b><span>Китай — место основания компании</span></div></div></div>
+<h2 class="ab-h2">Наши преимущества</h2>
+<div class="ab-grid"><div class="ab-card"><span class="n">1</span><h3>Качество превыше всего</h3><p>Продукция соответствует международным стандартам качества и проходит строгий контроль на каждом этапе производства.</p></div><div class="ab-card"><span class="n">2</span><h3>Технологические инновации</h3><p>Мы внедряем новейшие технологии в производственный процесс, что позволяет нам создавать продукцию, отвечающую самым строгим требованиям.</p></div><div class="ab-card"><span class="n">3</span><h3>Широкий ассортимент</h3><p>Мы предлагаем широкий выбор клеевых составов, которые подходят для различных областей применения, включая автомобильные стёкла, строительные материалы, пластик, металл и другие.</p></div><div class="ab-card"><span class="n">4</span><h3>Надёжный партнёр</h3><p>Продукция Boyou Sealant успешно экспортируется в более чем 50 стран, что подтверждает нашу репутацию надёжного производителя на международном рынке.</p></div></div>
+<div class="ab-text"><p>Наши полиуретановые клеи и герметики обеспечивают отличную адгезию, устойчивость к влаге и температурам, а также долговечность. Компания Boyou Sealant гордится своим вкладом в создание эффективных и безопасных решений для самых разных сфер деятельности.</p><p>Мы стремимся развивать инновационные технологии и предоставлять нашим клиентам только лучшие продукты для долговечного и надёжного соединения материалов.</p></div>
+<h2 class="ab-h2">Зачем выбрать Boyou Sealant?</h2>
+<div class="ab-grid three"><div class="ab-card"><h3>Профессионализм</h3><p>Мы более 21 лет занимаемся производством и поставкой клеевых и герметизирующих материалов.</p></div><div class="ab-card"><h3>Современные мощности</h3><p>Наши производственные мощности оснащены новейшими технологиями для обеспечения качества продукции.</p></div><div class="ab-card"><h3>Ответственность</h3><p>Мы заботимся о каждом клиенте и обеспечиваем качественную поддержку на всех этапах сотрудничества.</p></div></div>
+<div class="ab-text"><p>Мы уверены, что Boyou Sealant станет вашим надёжным партнёром в сфере клеевых и герметизирующих решений!</p></div>
+<div class="ab-rep"><div><h3>Официальный представитель в России</h3><p>BOYOU — официальный представитель Boyou Sealant в России. Подберём материалы под вашу задачу и поможем оформить заказ.</p></div><div class="ab-acts"><a class="btn btn-primary" href="/catalog.html">Перейти в каталог</a><a class="btn btn-light" href="/page-partners.html">Стать партнёром</a></div></div>`},
+ {slug:'delivery',title:'Доставка',subtitle:'Отправляем заказы по России',seoTitle:'Доставка — BOYOU',seoDescription:'Доставка заказов BOYOU по России службой доставки или самовывоз.',body:`<div class="ab-text"><p>Мы отправляем заказы по всей России службой доставки. Также можно забрать заказ самостоятельно — детали уточняйте у менеджера.</p><p>Срок и стоимость доставки зависят от региона и объёма заказа. Менеджер рассчитает их после оформления заявки.</p></div>
+<h2 class="ab-h2">Как получить заказ</h2>
+<div class="ab-grid three"><div class="ab-card"><span class="n">1</span><h3>Оформите заказ</h3><p>Добавьте товары в корзину и оставьте свои контакты.</p></div><div class="ab-card"><span class="n">2</span><h3>Подтвердите детали</h3><p>Менеджер свяжется с вами, уточнит адрес и способ доставки.</p></div><div class="ab-card"><span class="n">3</span><h3>Получите товар</h3><p>Отправим заказ службой доставки или подготовим к самовывозу.</p></div></div>
+<div class="ab-rep"><div><h3>Остались вопросы?</h3><p>Позвоните нам — поможем выбрать способ доставки.</p></div><div class="ab-acts"><a class="btn btn-primary" data-need="phone" href="tel:{{tel}}">{{phone}}</a><a class="btn btn-light" href="/catalog.html">Перейти в каталог</a></div></div>`},
+ {slug:'partners',title:'Партнёрам',subtitle:'Особые условия для автосервисов и оптовых клиентов',seoTitle:'Партнёрам — BOYOU',seoDescription:'Особые условия для автосервисов, служб доставки и оптовых клиентов официального представителя BOYOU в России.',body:`<div class="ab-text"><p>Мы работаем с автосервисами, службами доставки и оптовыми покупателями. Для партнёров доступны особые условия — они зависят от объёма заказов.</p></div>
+<h2 class="ab-h2">Что получают партнёры</h2>
+<div class="ab-grid"><div class="ab-card"><h3>Особые цены</h3><p>Условия зависят от объёма и регулярности закупок.</p></div><div class="ab-card"><h3>Личный менеджер</h3><p>Поможет с подбором материалов и расчётом заказа.</p></div><div class="ab-card"><h3>Оригинальная продукция</h3><p>Мы — официальный представитель BOYOU в России.</p></div><div class="ab-card"><h3>Консультации</h3><p>Подскажем по применению клеёв, праймеров и материалов для вклейки.</p></div></div>
+<div class="ab-rep"><div><h3>Как стать партнёром</h3><p>Позвоните или напишите нам — обсудим условия сотрудничества.</p></div><div class="ab-acts"><a class="btn btn-primary" data-need="phone" href="tel:{{tel}}">{{phone}}</a><a class="btn btn-light" data-need="email" href="mailto:{{email}}">{{email}}</a></div></div>`},
+ {slug:'contacts',title:'Контакты',subtitle:'Свяжитесь с нами',seoTitle:'Контакты — BOYOU',seoDescription:'Контакты официального представителя BOYOU в России.',body:`<div class="ab-grid"><div class="ab-card" data-need="phone"><h3>Телефон</h3><p>{{phoneLinks}}</p></div><div class="ab-card" data-need="email"><h3>Email</h3><p><a href="mailto:{{email}}">{{email}}</a></p></div><div class="ab-card" data-need="address"><h3>Адрес</h3><p>{{address}}</p></div><div class="ab-card" data-need="workHours"><h3>Часы работы</h3><p>{{workHours}}</p></div></div>
+<div class="ab-text"><p>BOYOU — официальный представитель в России. Свяжитесь с нами, и мы подберём материалы под вашу задачу.</p></div>`}
+];
+const SLUG_RE=/^[a-z0-9][a-z0-9-]{1,39}$/;
+function cleanHtml(s){return str(s,60000).replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<iframe[\s\S]*?<\/iframe>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/javascript:/gi,'')}
+function pageList(db){const saved=Array.isArray(db.pages)?db.pages:[];const out=[];
+  for(const d of DEFAULT_PAGES){const s=saved.find(x=>x.slug===d.slug);out.push(Object.assign({published:true},d,s||{},{slug:d.slug,builtin:true,modified:!!s}))}
+  for(const s of saved){if(!DEFAULT_PAGES.some(d=>d.slug===s.slug))out.push(Object.assign({subtitle:'',body:'',seoTitle:'',seoDescription:'',published:true},s,{builtin:false,modified:true}))}
+  return out}
+function getPage(db,slug){return pageList(db).find(x=>x.slug===slug)}
 
 /* Каталог для импорта: факты о товарах (артикул, название, объём, упаковка, характеристики). Цены и остатки — стартовые, их нужно проверить. */
 const IMPORT_CATEGORIES=[['Клей для автостёкол','🧴'],['Наборы для вклейки','📦'],['Праймеры','💧'],['Тонировочная плёнка','🎞️'],['Клей для зеркала заднего вида','🪞'],['Двухсторонний скотч','🧷'],['Инструмент','🧰']];
@@ -71,7 +100,7 @@ function serve(res,root,url){let p=path.join(root,decodeURIComponent(url));if(!p
 
 const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://x');const p=u.pathname,m=req.method;
 if(p.startsWith('/uploads/'))return serve(res,UP,p.replace('/uploads/','/'));
-if(!p.startsWith('/api/'))return serve(res,PUB,p==='/'?'/index.html':p);
+if(!p.startsWith('/api/')){if(/^\/page-[a-z0-9-]+\.html$/.test(p)&&!fs.existsSync(path.join(PUB,p)))return serve(res,PUB,'/page.html');return serve(res,PUB,p==='/'?'/index.html':p)}
 if(m==='OPTIONS')return send(res,204,'');
 const db=store.read();
 if(p==='/api/settings'&&m==='GET')return json(res,200,getSettings(db));
@@ -79,6 +108,8 @@ if(p==='/api/products'&&m==='GET')return json(res,200,db.products.filter(x=>x.ac
 if(p.startsWith('/api/products/')&&m==='GET'){const id=+p.split('/')[3];const x=db.products.find(x=>x.id===id&&x.active);return x?json(res,200,pub(x)):json(res,404,{error:'not found'})}
 if(p==='/api/categories'&&m==='GET')return json(res,200,db.categories);
 if(p==='/api/banners'&&m==='GET')return json(res,200,db.banners.filter(x=>x.active).sort((a,b)=>a.order-b.order));
+if(p==='/api/pages'&&m==='GET')return json(res,200,pageList(db).filter(x=>x.published).map(x=>({slug:x.slug,title:x.title})));
+if(/^\/api\/pages\/[a-z0-9-]+$/.test(p)&&m==='GET'){const x=getPage(db,p.split('/')[3]);return x&&x.published?json(res,200,{slug:x.slug,title:x.title,subtitle:x.subtitle,body:x.body,seoTitle:x.seoTitle,seoDescription:x.seoDescription}):json(res,404,{error:'not found'})}
 if(p==='/api/promo-cards'&&m==='GET')return json(res,200,db.promoCards.filter(x=>x.active));
 
 if(p==='/api/orders'&&m==='POST'){const b=await body(req);
@@ -138,6 +169,20 @@ if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];
 if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];db.banners=db.banners.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
 if(p==='/api/admin/promo-cards'&&m==='GET')return json(res,200,db.promoCards);
 if(/^\/api\/admin\/promo-cards\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.promoCards.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,text:b.text??x.text,buttonText:b.buttonText??x.buttonText,buttonUrl:b.buttonUrl??x.buttonUrl,active:b.active??x.active});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'promo');if(i)x.image=i}store.write(db);return json(res,200,x)}
+if(p==='/api/admin/pages'&&m==='GET')return json(res,200,pageList(db));
+if(p==='/api/admin/pages'&&m==='POST'){const b=await body(req);const slug=str(b.slug,40).toLowerCase().trim();
+  if(!SLUG_RE.test(slug))return json(res,400,{error:'Адрес страницы: только латинские буквы, цифры и дефис, не короче 2 символов'});
+  if(getPage(db,slug))return json(res,400,{error:'Страница с таким адресом уже есть'});
+  if(!str(b.title).trim())return json(res,400,{error:'Укажите заголовок страницы'});
+  db.pages=Array.isArray(db.pages)?db.pages:[];
+  const x={slug,title:str(b.title,150),subtitle:str(b.subtitle,200),body:cleanHtml(b.body),seoTitle:str(b.seoTitle,150),seoDescription:str(b.seoDescription,300),published:b.published!==false};
+  db.pages.push(x);store.write(db);return json(res,201,x)}
+if(/^\/api\/admin\/pages\/[a-z0-9-]+$/.test(p)&&m==='PUT'){const slug=p.split('/')[4];const cur=getPage(db,slug);if(!cur)return json(res,404,{error:'not found'});const b=await body(req);
+  if(b.title!==undefined&&!str(b.title).trim())return json(res,400,{error:'Укажите заголовок страницы'});
+  db.pages=Array.isArray(db.pages)?db.pages:[];let x=db.pages.find(y=>y.slug===slug);if(!x){x={slug};db.pages.push(x)}
+  Object.assign(x,{title:b.title!==undefined?str(b.title,150):cur.title,subtitle:b.subtitle!==undefined?str(b.subtitle,200):cur.subtitle,body:b.body!==undefined?cleanHtml(b.body):cur.body,seoTitle:b.seoTitle!==undefined?str(b.seoTitle,150):cur.seoTitle,seoDescription:b.seoDescription!==undefined?str(b.seoDescription,300):cur.seoDescription,published:b.published!==undefined?!!b.published:cur.published});
+  store.write(db);return json(res,200,getPage(db,slug))}
+if(/^\/api\/admin\/pages\/[a-z0-9-]+$/.test(p)&&m==='DELETE'){const slug=p.split('/')[4];db.pages=(Array.isArray(db.pages)?db.pages:[]).filter(x=>x.slug!==slug);store.write(db);return json(res,200,{ok:true})}
 if(p==='/api/admin/orders'&&m==='GET')return json(res,200,db.orders.slice().reverse());
 if(/^\/api\/admin\/orders\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const o=db.orders.find(x=>x.id===id);if(!o)return json(res,404,{error:'not found'});
   if(b.status){o.status=b.status;if(b.status==='cancelled'&&!o.restocked){for(const l of o.items){const pr=db.products.find(x=>x.id===l.id);if(pr){const before=Number(pr.stock)||0;pr.stock=before+l.qty;logStock(db,pr,'in',l.qty,before,pr.stock,'Отмена заказа №'+o.id,user.email)}}o.restocked=true}}
