@@ -48,25 +48,20 @@ const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</
 .hd-cat.open .hd-cat-menu{display:block}@media(hover:hover){.hd-cat:hover .hd-cat-menu{display:block}}
 .hd-cat-menu a{display:flex;align-items:center;gap:12px;padding:11px 20px;font-weight:600;color:#1F2937}.hd-cat-menu a:hover{background:#FFF4EA;color:var(--accent)}.hd-cat-menu a i{font-style:normal;width:24px;text-align:center}.hd-cat-menu a em{margin-left:auto;font-style:normal;font-size:12px;color:#9CA3AF}
 .hd-links{display:flex;align-items:center;gap:6px;padding-left:14px;overflow-x:auto;scrollbar-width:none}.hd-links::-webkit-scrollbar{display:none}
-.hd-links a{padding:8px 14px;font-weight:700;font-size:14.5px;color:#1F2937;white-space:nowrap;border-radius:8px;text-transform:uppercase;letter-spacing:.2px}.hd-links a:hover{color:var(--accent)}
+.hd-links a{padding:8px 14px;font-weight:700;font-size:14.5px;color:#1F2937;white-space:nowrap;border-radius:8px;text-transform:uppercase;letter-spacing:.2px}.hd-links a:hover,.hd-links a.cur{color:var(--accent)}
 @media(max-width:1100px){.hd-actions{gap:16px}.hd-ph-lines{display:none}.hd-ph-btn{width:40px;height:40px}.hd-ph-btn .ph-chev{display:none}.hd-ph-btn .ph-ico{display:block}.hd-ph-btn .ic{width:20px;height:20px}.hd-tools{gap:16px}.hd-cat{flex-basis:220px}}
 @media(max-width:700px){.hd-top{display:none}.hd-main-in{flex-wrap:wrap;gap:10px 12px;min-height:0;padding:12px 0}.hd-main .logo{font-size:22px;margin-right:auto}.hd-actions{order:2}.hd-search{order:3;flex:1 0 100%;max-width:none}.hd-search input{height:44px}.hd-tool{min-width:0}.hd-tool .t{display:none}.hd-tool .ic{width:27px;height:27px}.hd-tools{gap:14px}.hd-nav-in{min-height:48px}.hd-cat{flex-basis:auto}.hd-cat-btn{min-height:48px;padding:0 14px}.hd-cat-menu{position:fixed;left:0;right:0;top:auto;border-radius:0}.hd-ph-pop{right:-60px}}
-
-/* светлый подвал */
 footer{background:#F1F3F6!important;color:#4B5563!important;border-top:1px solid #E5E7EB}
 footer h4{color:var(--ink)!important}
 footer a{color:#4B5563!important}footer a:hover{color:var(--accent)!important}
 footer p,footer span{color:#6B7280!important}
 footer .logo{color:var(--ink)!important}
 footer .footer-bottom{border-top:1px solid #E1E5EA!important}
-
-/* светлый B2B-блок */
 .b2b-inner{background:linear-gradient(135deg,#FFF1E3 0%,#FFFFFF 70%)!important;color:var(--ink)!important;border:1px solid #F3D9C0!important;box-shadow:0 18px 40px rgba(20,26,34,.06)!important}
 .b2b-inner h2{color:var(--ink)!important}
 .b2b-inner>div>p,.b2b-inner p{color:#4B5563!important}
 .b2b-inner .kicker{background:#FFE3C9!important;color:#C2540A!important;border-color:transparent!important}
 .b2b-inner .promo{background:#fff!important;border:1px solid #E5E7EB!important}
-
 .pc-media{position:relative}.pc-ph{width:100%;height:100%;display:grid;place-items:center;font-weight:900;font-size:clamp(16px,2vw,24px);letter-spacing:-.5px;color:#9AA4B1;background:linear-gradient(145deg,#EEF1F5,#E3E8EE);text-align:center;padding:6px}
 .pc-badge{position:absolute;top:10px;left:10px;font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:99px;color:#fff;text-transform:uppercase;letter-spacing:.3px}.pc-badge.hit{background:#FF6A00}.pc-badge.new{background:#2E7CF6}
 .pc-tools{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
@@ -94,8 +89,14 @@ function productCard(p){const a=avail(p);
  const tools=`<div class="pc-tools"><button type="button" class="pc-tool${favs().includes(Number(p.id))?' on':''}" title="В избранное" aria-label="В избранное" onclick="event.preventDefault();event.stopPropagation();toggleFav(${p.id},this)">${svg('heart')}</button><button type="button" class="pc-tool${cmps().includes(Number(p.id))?' on':''}" title="К сравнению" aria-label="К сравнению" onclick="event.preventDefault();event.stopPropagation();toggleCmp(${p.id},this)">${svg('cmp')}</button></div>`;
  return `<a class="card" href="/product.html?id=${p.id}"><div class="media pc-media">${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="pc-ph">${esc(p.sku||'BOYOU')}</div>`}${bdg}${tools}</div><div class="body"><span class="sku">Арт. ${esc(p.sku||p.id)}</span><h3 title="${esc(p.name)}">${esc(p.name)}</h3><p class="pc-meta">${esc(meta)}</p><div class="pc-av"><i style="background:${a.c}"></i>${esc(a.t)}</div><div class="price-row"><div><span class="price">${money(p.price)}</span>${p.oldPrice?`<span class="old">${money(p.oldPrice)}</span>`:''}</div><button class="add" onclick="event.preventDefault();add({id:${p.id}})">В корзину</button></div></div></a>`}
 
-const DEFAULT_SETTINGS={header:{logoLetter:'B',logoText:'BOYOU',logoImage:'',notice:'',noticeActive:false,menu:[{label:'Каталог',url:'/catalog.html'},{label:'Доставка',url:'/page-delivery.html'},{label:'Партнёрам',url:'/page-partners.html'},{label:'О компании',url:'/page-about.html'},{label:'Контакты',url:'/page-contacts.html'}],phone:'+7 993 108-06-11',showPhone:true,showSearch:true,searchPlaceholder:'Поиск по каталогу…',showCart:true},footer:{about:'Официальный представитель BOYOU в России. Клеи-герметики, праймеры и материалы для вклейки автостёкол.',columns:[],phone:'+7 993 108-06-11',email:'sales@boyou.ru',address:'',workHours:'',socials:[],copyright:'© BOYOU',bottomText:''}};
+const DEFAULT_SETTINGS={header:{logoLetter:'B',logoText:'BOYOU',logoImage:'',notice:'',noticeActive:false,menu:[{label:'О нас',url:'/page-about.html'},{label:'Доставка',url:'/page-delivery.html'},{label:'Партнёрам',url:'/page-partners.html'},{label:'Контакты',url:'/page-contacts.html'}],phone:'+7 993 108-06-11',showPhone:true,showSearch:true,searchPlaceholder:'Поиск по каталогу…',showCart:true},footer:{about:'Официальный представитель BOYOU в России. Клеи-герметики, праймеры и материалы для вклейки автостёкол.',columns:[],phone:'+7 993 108-06-11',email:'sales@boyou.ru',address:'',workHours:'',socials:[],copyright:'© BOYOU',bottomText:''}};
 let SETTINGS=(()=>{try{const c=JSON.parse(localStorage.getItem('boyousettings'));if(c&&c.header&&c.footer)return c}catch(e){}return DEFAULT_SETTINGS})();
+
+function pathOf(u){try{const x=new URL(String(u||''),location.origin);return x.pathname+(x.search||'')}catch(e){return String(u||'')}}
+function topMenu(list){
+ const m=(Array.isArray(list)?list:[]);
+ const hasAbout=m.some(l=>pathOf(l.url)==='/page-about.html');
+ return m.map(l=>{if(pathOf(l.url)==='/catalog.html')return hasAbout?null:{label:'О нас',url:'/page-about.html'};return l}).filter(Boolean)}
 
 function renderHeader(s){const h=s.header,f=s.footer;
  const logo=h.logoImage?`<img src="${esc(h.logoImage)}" alt="${esc(h.logoText)}" style="height:40px;width:auto">`:`<span>${esc(h.logoLetter)}</span>`;
@@ -107,7 +108,9 @@ function renderHeader(s){const h=s.header,f=s.footer;
  const popRows=phones.map(p=>`<a href="${esc(telUrl(p))}">${esc(p)}</a>`).join('')+(f.email?`<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`:'')+(f.workHours?`<span>${esc(f.workHours)}</span>`:'');
  const phoneBlock=h.showPhone!==false&&phones.length?`<div class="hd-phone" id="hdPhone"><div class="hd-ph-lines">${phones.map(p=>`<a href="${esc(telUrl(p))}">${esc(p)}</a>`).join('')}</div><button class="hd-ph-btn" type="button" aria-label="Контакты" onclick="togglePhone(event)"><b class="ph-chev">▾</b><span class="ph-ico">${svg('phone')}</span></button><div class="hd-ph-pop">${popRows}</div></div>`:'';
  const tools=`<div class="hd-tools"><a class="hd-tool" href="/favorites.html" aria-label="Избранное">${svg('heart')}<span class="t">Избранное</span><span class="cart-count" id="favCount" style="display:none">0</span></a><a class="hd-tool" href="/compare.html" aria-label="Сравнение">${svg('cmp')}<span class="t">Сравнение</span><span class="cart-count" id="cmpCount" style="display:none">0</span></a>${h.showCart!==false?`<a class="hd-tool" href="/cart.html" aria-label="Корзина">${svg('bag')}<span class="t">Корзина</span><span class="cart-count" id="cartCount" style="display:none">0</span></a>`:''}</div>`;
- return notice+top+`<div class="hd-main"><div class="container hd-main-in"><a class="logo" href="/">${logo}${esc(h.logoText)}</a>${search}<div class="hd-actions">${phoneBlock}${tools}</div></div></div><div class="hd-nav"><div class="container hd-nav-in"><div class="hd-cat" id="hdCat"><button class="hd-cat-btn" type="button" onclick="toggleCats(event)">${svg('menu')}<span>Каталог товаров</span><i>▼</i></button><div class="hd-cat-menu" id="hdCats"></div></div><nav class="hd-links">${(h.menu||[]).map(l=>`<a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a>`).join('')}</nav></div></div>`}
+ const here=location.pathname;
+ const links=topMenu(h.menu).map(l=>`<a href="${esc(safeUrl(l.url))}"${pathOf(l.url).split('?')[0]===here?' class="cur"':''}>${esc(l.label)}</a>`).join('');
+ return notice+top+`<div class="hd-main"><div class="container hd-main-in"><a class="logo" href="/">${logo}${esc(h.logoText)}</a>${search}<div class="hd-actions">${phoneBlock}${tools}</div></div></div><div class="hd-nav"><div class="container hd-nav-in"><div class="hd-cat" id="hdCat"><button class="hd-cat-btn" type="button" onclick="toggleCats(event)">${svg('menu')}<span>Каталог товаров</span><i>▼</i></button><div class="hd-cat-menu" id="hdCats"></div></div><nav class="hd-links">${links}</nav></div></div>`}
 
 function togglePhone(e){e.stopPropagation();document.getElementById('hdPhone').classList.toggle('open')}
 function toggleCats(e){e.stopPropagation();document.getElementById('hdCat').classList.toggle('open')}
