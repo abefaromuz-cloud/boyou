@@ -1,42 +1,74 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BOYOU — официальный представитель в России | клей для автостёкол</title><meta name="description" content="Официальный представитель BOYOU в России: клеи-герметики для автостёкол, праймеры, наборы для вклейки, тонировочные плёнки. Доставка по России."><link rel="stylesheet" href="/styles.css">
 <style>
-.hero2{position:relative;color:#fff;background:#0B1118;overflow:hidden;min-height:620px;display:flex;align-items:center;padding:70px 0 90px}
-.hero2-bg{position:absolute;inset:0;background:url('/img/hero.jpg') center right/cover no-repeat;animation:heroZoom 24s ease-in-out infinite alternate;transform-origin:70% 60%}
-@keyframes heroZoom{from{transform:scale(1)}to{transform:scale(1.06)}}
-.hero2:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0B1118 0%,rgba(11,17,24,.94) 30%,rgba(11,17,24,.55) 50%,rgba(11,17,24,0) 72%),linear-gradient(0deg,rgba(11,17,24,.55),rgba(11,17,24,0) 35%)}
-.hero2 .container{position:relative;z-index:2}
-.hero2-text{max-width:540px}
-.eyebrow{display:flex;align-items:center;gap:12px;font-size:12.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#FFB27A}
-.eyebrow:before{content:"";width:34px;height:3px;background:#FF6A00;border-radius:2px;flex:none}
-.hero2 h1{font-size:clamp(34px,4.8vw,60px);line-height:1.04;margin:20px 0 18px;letter-spacing:-1.6px}
-.hero2 h1 em{font-style:normal;color:#FF6A00}
-.hero2 p.lead{color:#C3CAD4;font-size:17.5px;margin:0 0 30px;max-width:480px}
-.hero2-tags{position:absolute;right:max(20px,calc((100% - 1280px)/2));bottom:34px;z-index:2;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.hero2-tags span{background:rgba(11,17,24,.72);border:1px solid rgba(255,255,255,.18);padding:9px 14px;border-radius:10px;font-size:13px;font-weight:700;color:#fff}
-.hero2-tags b{color:#FF6A00}
-@media(max-width:900px){.hero2{min-height:0;padding:56px 0 150px;align-items:flex-start}.hero2-bg{background:url('/img/hero-mobile.jpg') center bottom/cover no-repeat}.hero2:after{background:linear-gradient(180deg,#0B1118 0%,rgba(11,17,24,.92) 38%,rgba(11,17,24,.35) 70%,rgba(11,17,24,.15) 100%)}.hero2-tags{left:14px;right:14px;bottom:24px;justify-content:flex-start}}
-@media(prefers-reduced-motion:reduce){.hero2-bg{animation:none}}
+.home-top{padding:22px 0 0}
+.home-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;height:480px}
+.slider{position:relative;border-radius:14px;overflow:hidden;background:#0B1118;color:#fff}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .7s,visibility .7s}
+.slide.on{opacity:1;visibility:visible}
+.slide-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center}
+.slide:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,17,24,.94) 0%,rgba(11,17,24,.78) 34%,rgba(11,17,24,.2) 66%,rgba(11,17,24,0) 100%)}
+.slide-body{position:absolute;z-index:2;left:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;padding:0 clamp(24px,5vw,64px);max-width:600px}
+.slide-kicker{display:flex;align-items:center;gap:12px;font-size:12.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#FFB27A;margin-bottom:16px}
+.slide-kicker:before{content:"";width:34px;height:3px;background:var(--accent);border-radius:2px}
+.slide h2{font-size:clamp(28px,3.7vw,48px);line-height:1.07;margin:0 0 16px;letter-spacing:-1.2px}
+.slide h2 b{color:var(--accent)}
+.slide p{color:#CBD2DC;font-size:clamp(14.5px,1.4vw,17px);margin:0 0 26px;max-width:470px}
+.slide .acts{display:flex;gap:10px;flex-wrap:wrap}
+.sl-arr{position:absolute;z-index:3;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(11,17,24,.5);color:#fff;font-size:22px;cursor:pointer;opacity:0;transition:.2s}
+.slider:hover .sl-arr{opacity:1}.sl-arr:hover{background:var(--accent);border-color:var(--accent)}.sl-prev{left:14px}.sl-next{right:14px}
+.dots{position:absolute;z-index:3;left:clamp(24px,5vw,64px);bottom:22px;display:flex;gap:8px}
+.dots button{width:10px;height:10px;border-radius:50%;border:0;background:rgba(255,255,255,.4);cursor:pointer;padding:0}.dots button.on{background:var(--accent);width:26px;border-radius:6px}
+.side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.sb{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;display:flex;align-items:flex-end;padding:18px;color:#fff;background:#141A22 center/cover no-repeat;transition:transform .25s}
+.sb:hover{transform:translateY(-3px)}
+.sb.img:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(11,17,24,.85),rgba(11,17,24,.1) 70%)}
+.sb>div{position:relative;z-index:1}
+.sb h4{margin:0 0 4px;font-size:18px;line-height:1.2;letter-spacing:-.3px}.sb p{margin:0 0 8px;font-size:13px;opacity:.88;line-height:1.35}.sb span{font-size:13px;font-weight:800}
+.sb.t0{background:linear-gradient(135deg,#1E2733,#0E1319)}.sb.t0 span{color:var(--accent)}
+.sb.t1{background:linear-gradient(135deg,#FF6A00,#FF9A3D)}
+.sb.t2{background:#E9EEF5;color:#141A22}.sb.t2 span{color:var(--accent)}
+.perks{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #E5E7EB;border-radius:14px;margin-top:22px}
+.perk{display:flex;gap:14px;align-items:center;padding:20px 22px;border-left:1px solid #EEF0F3}.perk:first-child{border-left:0}
+.perk .ic{width:36px;height:36px;color:var(--accent);stroke-width:1.5}
+.perk b{display:block;font-size:15px}.perk small{display:block;color:#6B7280;font-size:13px;line-height:1.35;margin-top:2px}
+@media(max-width:1000px){.home-grid{grid-template-columns:1fr;height:auto}.slider{height:400px}.side{flex-direction:row;overflow-x:auto;scrollbar-width:none}.side::-webkit-scrollbar{display:none}.sb{flex:0 0 260px;height:150px}.perks{grid-template-columns:repeat(2,1fr)}.perk:nth-child(3){border-left:0}.perk:nth-child(n+3){border-top:1px solid #EEF0F3}}
+@media(max-width:700px){.slider{height:360px}.slide:after{background:linear-gradient(180deg,rgba(11,17,24,.9) 0%,rgba(11,17,24,.7) 55%,rgba(11,17,24,.35) 100%)}.slide-img{object-position:60% center}.sl-arr{display:none}.perks{grid-template-columns:1fr}.perk{border-left:0!important;border-top:1px solid #EEF0F3;padding:14px 18px}.perk:first-child{border-top:0}}
 </style></head><body><div id="app"></div>
-<section class="hero2"><div class="hero2-bg" id="heroBg"></div><div class="container"><div class="hero2-text"><div class="eyebrow">Официальный представитель BOYOU в России</div><h1>Клей и материалы для <em>вклейки</em> автостёкол</h1><p class="lead">Полиуретановые клеи-герметики, праймеры, наборы для вклейки и тонировочные плёнки для автосервисов и частных покупателей.</p><div class="hero-actions"><a class="btn btn-primary" href="#catalog">Перейти в каталог</a><a class="btn btn-ghost" href="/page-partners.html">Стать партнёром</a></div></div></div>
-<div class="hero2-tags"><span><b>1К</b> полиуретан</span><span><b>310</b> и <b>600</b> мл</span><span>Без запаха</span></div></section>
-<div class="container"><div class="benefits">
-<div class="benefit"><i>✅</i><h3>Официальный представитель</h3><p>Поставляем оригинальную продукцию BOYOU в России.</p></div>
-<div class="benefit"><i>🚚</i><h3>Доставка 1–3 дня</h3><p>Службой доставки или самовывоз со склада.</p></div>
-<div class="benefit"><i>🤝</i><h3>Личный менеджер</h3><p>Поможет подобрать материалы под задачу.</p></div>
-<div class="benefit"><i>📦</i><h3>Склад в России</h3><p>Отгрузка из наличия, остатки на сайте актуальны.</p></div></div></div>
+<section class="home-top"><div class="container"><div class="home-grid"><div class="slider" id="slider"><div id="slides"></div><button class="sl-arr sl-prev" id="slPrev" aria-label="Назад">‹</button><button class="sl-arr sl-next" id="slNext" aria-label="Вперёд">›</button><div class="dots" id="dots"></div></div><div class="side" id="side"></div></div>
+<div class="perks"><div class="perk"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><div><b>Официальный представитель</b><small>Оригинальная продукция BOYOU</small></div></div><div class="perk"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><div><b>Доставка по России</b><small>Службой доставки или самовывоз</small></div></div><div class="perk"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><div><b>Личный менеджер</b><small>Поможет подобрать материалы</small></div></div><div class="perk"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg><div><b>Склад в России</b><small>Отгрузка из наличия</small></div></div></div></div></section>
 <section class="section" style="padding-bottom:0"><div class="container"><div class="section-head"><div><h2>Категории</h2></div></div><div class="cats" id="cats"></div></div></section>
 <section class="section" id="catalog"><div class="container"><div class="section-head"><div><h2>Товары</h2><p>Актуальные цены и наличие на складе.</p></div><div class="tabs" id="tabs"><button class="tab on" data-f="all">Все</button><button class="tab" data-f="hit">Лидер продаж</button><button class="tab" data-f="new">Новинки</button></div></div><div class="grid" id="products"></div><p style="text-align:center;margin-top:26px"><a class="btn btn-light" href="/catalog.html">Весь каталог</a></p></div></section>
 <section class="section" style="padding-top:0"><div class="container two"><div><span class="kicker">О продукции</span><h2 style="font-size:clamp(26px,3.2vw,38px);margin:14px 0 12px;letter-spacing:-.7px">Стабильное качество для профессиональной работы</h2><p>Полиуретановые клеи и герметики для автомобильных стёкол, праймеры для подготовки поверхностей и материалы для сопутствующих работ. Подбор состава под вашу задачу поможет сделать менеджер.</p><a class="btn btn-primary" href="/page-about.html">О компании</a></div><div class="values" style="grid-template-columns:1fr 1fr"><div class="value"><i>✅</i><h3>Оригинал</h3><p>Продукция от официального представителя.</p></div><div class="value"><i>💰</i><h3>Оптовые условия</h3><p>Особые цены для автосервисов и партнёров.</p></div><div class="value"><i>📦</i><h3>Склад</h3><p>Быстрая отгрузка из наличия.</p></div><div class="value"><i>🛠️</i><h3>Поддержка</h3><p>Помощь с подбором и применением.</p></div></div></div></section>
 <section class="section" style="padding-top:0"><div class="container"><div class="section-head"><div><h2>Где применяется</h2></div></div><div class="chips"><span class="chip">Автостёкла</span><span class="chip">Коммерческий транспорт</span><span class="chip">Строительство</span><span class="chip">Производство</span><span class="chip">Судостроение</span></div></div></section>
-<section class="section" style="padding-top:0"><div class="container b2b"><div class="b2b-inner"><div><span class="kicker">B2B</span><h2>BOYOU для профессионалов</h2><p>Особые условия для автосервисов, служб доставки и оптовых клиентов официального представителя BOYOU в России.</p><a class="btn btn-primary" href="/page-partners.html">Стать партнёром</a></div><div class="promos" id="promos"></div></div></div></section>
+<section class="section" style="padding-top:0"><div class="container b2b"><div class="b2b-inner"><div><span class="kicker">B2B</span><h2>BOYOU для профессионалов</h2><p>Особые условия для автосервисов, служб доставки и оптовых клиентов официального представителя BOYOU в России.</p><a class="btn btn-primary" href="/page-partners.html">Стать партнёром</a></div><div class="promos"><div class="promo"><h4>Особые цены</h4><p>Условия зависят от объёма заказа.</p></div><div class="promo"><h4>Личный менеджер</h4><p>Поможет с подбором и расчётом.</p></div><div class="promo"><h4>Склад в России</h4><p>Отгрузка из наличия.</p></div></div></div></div></section>
 <section class="section" style="padding-top:0"><div class="container"><div class="section-head"><div><h2>Как заказать</h2></div></div><div class="steps"><div class="step"><b>1</b><h3>Выберите товар</h3><p style="color:#6B7280;margin:0">Добавьте нужные позиции в корзину.</p></div><div class="step"><b>2</b><h3>Оформите заказ</h3><p style="color:#6B7280;margin:0">Оставьте контакты — менеджер свяжется с вами.</p></div><div class="step"><b>3</b><h3>Получите товар</h3><p style="color:#6B7280;margin:0">Доставка службой доставки или самовывоз.</p></div></div></div></section>
-<script src="/app.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
+<script src="/app.js"></script><script>document.getElementById('app').innerHTML=header();
+const rich=s=>esc(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/&lt;br\s*\/?&gt;/g,'<br>');
+const DEFAULT_SLIDE={image:'/img/hero.jpg',kicker:'Официальный представитель BOYOU',title:'Клей и материалы для <b>вклейки</b> автостёкол',lead:'Полиуретановые клеи-герметики, праймеры, наборы для вклейки и тонировочные плёнки для автосервисов и частных покупателей.',ctas:[{label:'Перейти в каталог',url:'/catalog.html'},{label:'Стать партнёром',url:'/page-partners.html'}]};
+const DEFAULT_SIDE=[{title:'Наборы для вклейки',text:'Всё для замены стекла в одном комплекте',buttonText:'Смотреть',buttonUrl:'/catalog.html'},{title:'Праймеры',text:'Подготовка поверхности перед вклейкой',buttonText:'Смотреть',buttonUrl:'/catalog.html'},{title:'Стать партнёром',text:'Особые условия для автосервисов',buttonText:'Подробнее',buttonUrl:'/page-partners.html'}];
+let slideIdx=0,slideTimer=null,slideEls=[];
+function goSlide(i){if(!slideEls.length)return;slideIdx=(i+slideEls.length)%slideEls.length;slideEls.forEach((el,k)=>el.classList.toggle('on',k===slideIdx));document.querySelectorAll('#dots button').forEach((d,k)=>d.classList.toggle('on',k===slideIdx))}
+function autoplay(){clearInterval(slideTimer);if(slideEls.length>1)slideTimer=setInterval(()=>goSlide(slideIdx+1),6500)}
+function drawSlides(list){if(!list.length)list=[DEFAULT_SLIDE];
+ document.getElementById('slides').innerHTML=list.map(b=>{const ctas=(b.ctas&&b.ctas.length?b.ctas:DEFAULT_SLIDE.ctas).slice(0,2);
+  return `<div class="slide"><img class="slide-img" src="${esc(imgUrl(b.image)||'/img/hero.jpg')}" alt="" onerror="this.onerror=null;this.src='/img/hero.jpg'"><div class="slide-body">${b.kicker?`<div class="slide-kicker">${esc(b.kicker)}</div>`:''}<h2>${rich(b.title||DEFAULT_SLIDE.title)}</h2>${(b.lead||'')?`<p>${esc(b.lead)}</p>`:''}<div class="acts">${ctas.map((c,k)=>`<a class="btn ${k?'btn-ghost':'btn-primary'}" href="${esc(safeUrl(c.url))}">${esc(c.label)}</a>`).join('')}</div></div></div>`}).join('');
+ slideEls=[...document.querySelectorAll('.slide')];
+ document.getElementById('dots').innerHTML=slideEls.length>1?slideEls.map((_,k)=>`<button aria-label="Слайд ${k+1}" data-i="${k}"></button>`).join(''):'';
+ document.getElementById('slPrev').style.display=document.getElementById('slNext').style.display=slideEls.length>1?'':'none';
+ goSlide(0);autoplay()}
+document.getElementById('slPrev').onclick=()=>{goSlide(slideIdx-1);autoplay()};
+document.getElementById('slNext').onclick=()=>{goSlide(slideIdx+1);autoplay()};
+document.getElementById('dots').onclick=e=>{const b=e.target.closest('button');if(b){goSlide(+b.dataset.i);autoplay()}};
+(()=>{let x0=null;const sl=document.getElementById('slider');sl.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});sl.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40){goSlide(slideIdx+(dx<0?1:-1));autoplay()}x0=null});sl.addEventListener('mouseenter',()=>clearInterval(slideTimer));sl.addEventListener('mouseleave',autoplay)})();
+function drawSide(list){if(!list.length)list=DEFAULT_SIDE;
+ document.getElementById('side').innerHTML=list.slice(0,3).map((p,k)=>{const im=imgUrl(p.image||p.imageUrl);return `<a class="sb ${im?'img':'t'+k}" href="${esc(safeUrl(p.buttonUrl||'/catalog.html'))}"${im?` style="background-image:url('${esc(im)}')"`:''}><div><h4>${esc(p.title)}</h4>${p.text?`<p>${esc(p.text)}</p>`:''}<span>${esc(p.buttonText||'Подробнее')} →</span></div></a>`}).join('')}
+drawSlides([]);drawSide([]);
 let ALL=[];
 function drawProducts(f){const list=(f==='all'?ALL:ALL.filter(p=>p.badge===f));document.getElementById('products').innerHTML=list.slice(0,8).map(productCard).join('')||'<p>В этой подборке пока нет товаров.</p>'}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));b.classList.add('on');drawProducts(b.dataset.f)});
-(async()=>{let cats=[],promos=[];try{cats=await API.get('/api/categories')}catch(e){}try{ALL=await API.get('/api/products')}catch(e){}try{promos=await API.get('/api/promo-cards')}catch(e){}
+(async()=>{let cats=[],promos=[],banners=[];try{cats=await API.get('/api/categories')}catch(e){}try{ALL=await API.get('/api/products')}catch(e){}try{promos=await API.get('/api/promo-cards')}catch(e){}try{banners=await API.get('/api/banners')}catch(e){}
+if(Array.isArray(banners)&&banners.length)drawSlides(banners.filter(b=>b.active!==false));
+if(Array.isArray(promos)&&promos.length)drawSide(promos);
 const used=new Set(ALL.map(p=>p.categoryId));cats=cats.filter(c=>used.has(c.id));
 document.getElementById('cats').innerHTML=cats.map(c=>`<a class="cat" href="/catalog.html?category=${c.id}"><i>${esc(c.icon)}</i><b>${esc(c.name)}</b></a>`).join('');
-drawProducts('all');
-document.getElementById('promos').innerHTML=promos.map(p=>`<div class="promo"><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p><a href="${esc(safeUrl(p.buttonUrl))}">${esc(p.buttonText)} →</a></div>`).join('');
-setCart(cart())})();</script></body></html>
+drawProducts('all');setCart(cart())})();</script></body></html>
