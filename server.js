@@ -69,12 +69,38 @@ const DEFAULT_PAGES=[
 <div class="ab-text"><p>BOYOU — официальный представитель в России. Свяжитесь с нами, и мы подберём материалы под вашу задачу.</p></div>`}
 ];
 const SLUG_RE=/^[a-z0-9][a-z0-9-]{1,39}$/;
-function cleanHtml(s){return str(s,60000).replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<iframe[\s\S]*?<\/iframe>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/javascript:/gi,'')}
+function cleanHtml(s){return str(s,200000).replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<iframe[\s\S]*?<\/iframe>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/javascript:/gi,'')}
 function pageList(db){const saved=Array.isArray(db.pages)?db.pages:[];const out=[];
   for(const d of DEFAULT_PAGES){const s=saved.find(x=>x.slug===d.slug);out.push(Object.assign({published:true},d,s||{},{slug:d.slug,builtin:true,modified:!!s}))}
   for(const s of saved){if(!DEFAULT_PAGES.some(d=>d.slug===s.slug))out.push(Object.assign({subtitle:'',body:'',seoTitle:'',seoDescription:'',published:true},s,{builtin:false,modified:true}))}
   return out}
 function getPage(db,slug){return pageList(db).find(x=>x.slug===slug)}
+
+/* ===== Статистика для панели управления ===== */
+const MSK=3*3600e3,DAY=864e5;
+function startOfDayMsk(ms){const d=new Date(ms+MSK);d.setUTCHours(0,0,0,0);return d.getTime()-MSK}
+function dayKeyMsk(ms){return new Date(ms+MSK).toISOString().slice(0,10)}
+function buildStats(db){
+  const now=Date.now(),t0=startOfDayMsk(now);
+  const periods={day:t0,week:t0-6*DAY,month:t0-29*DAY,year:t0-364*DAY};
+  const zero=()=>({orders:0,units:0,revenue:0});
+  const totals={day:zero(),week:zero(),month:zero(),year:zero()};
+  const per={};const chartMap={};
+  for(let i=29;i>=0;i--){chartMap[dayKeyMsk(t0-i*DAY+1)]={date:dayKeyMsk(t0-i*DAY+1),orders:0,revenue:0}}
+  const valid=db.orders.filter(o=>o.status!=='cancelled');
+  for(const o of valid){const t=new Date(o.createdAt).getTime();const items=o.items||[];const units=items.reduce((s,i)=>s+(+i.qty||0),0);
+    for(const k in periods){if(t>=periods[k]){totals[k].orders++;totals[k].units+=units;totals[k].revenue+=+o.total||0;
+      for(const it of items){const pp=per[it.id]||(per[it.id]={day:0,week:0,month:0,year:0,revenueYear:0});pp[k]+=+it.qty||0;if(k==='year')pp.revenueYear+=(+it.qty||0)*(+it.price||0)}}}
+    const dk=dayKeyMsk(t);if(chartMap[dk]){chartMap[dk].orders++;chartMap[dk].revenue+=+o.total||0}}
+  const products=db.products.map(x=>({id:x.id,sku:x.sku||'',name:x.name,categoryId:x.categoryId,price:x.price,stock:Number(x.stock)||0,minStock:Number(x.minStock)||0,active:x.active!==false,sold:per[x.id]||{day:0,week:0,month:0,year:0,revenueYear:0}}));
+  const act=products.filter(x=>x.active);
+  return{
+    kpi:{productsTotal:products.length,productsActive:act.length,units:products.reduce((s,x)=>s+x.stock,0),stockValue:products.reduce((s,x)=>s+x.stock*(+x.price||0),0),
+      low:products.filter(x=>x.stock>0&&x.stock<=x.minStock).length,out:products.filter(x=>x.stock<=0).length,
+      newOrders:db.orders.filter(o=>o.status==='new').length,ordersTotal:db.orders.length,revenueTotal:valid.reduce((s,o)=>s+(+o.total||0),0)},
+    periods:totals,chart:Object.values(chartMap),products,
+    recentOrders:db.orders.slice(-8).reverse().map(o=>({id:o.id,createdAt:o.createdAt,status:o.status,total:o.total,customer:o.customer&&o.customer.name||''}))
+  }}
 
 /* Каталог для импорта: факты о товарах (артикул, название, объём, упаковка, характеристики). Цены и остатки — стартовые, их нужно проверить. */
 const IMPORT_CATEGORIES=[['Клей для автостёкол','🧴'],['Наборы для вклейки','📦'],['Праймеры','💧'],['Тонировочная плёнка','🎞️'],['Клей для зеркала заднего вида','🪞'],['Двухсторонний скотч','🧷'],['Инструмент','🧰']];
@@ -169,6 +195,9 @@ if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];
 if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];db.banners=db.banners.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
 if(p==='/api/admin/promo-cards'&&m==='GET')return json(res,200,db.promoCards);
 if(/^\/api\/admin\/promo-cards\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.promoCards.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,text:b.text??x.text,buttonText:b.buttonText??x.buttonText,buttonUrl:b.buttonUrl??x.buttonUrl,active:b.active??x.active});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'promo');if(i)x.image=i}store.write(db);return json(res,200,x)}
+if(p==='/api/admin/stats'&&m==='GET')return json(res,200,buildStats(db));
+if(p==='/api/admin/badges'&&m==='GET'){const low=db.products.filter(x=>x.active!==false).filter(x=>{const s=Number(x.stock)||0;return s<=(Number(x.minStock)||0)}).length;return json(res,200,{newOrders:db.orders.filter(o=>o.status==='new').length,low})}
+if(p==='/api/admin/upload-image'&&m==='POST'){const b=await body(req);const u2=store.saveImage(b.imageDataUrl,'page');return u2?json(res,200,{url:u2}):json(res,400,{error:'Не удалось сохранить картинку'})}
 if(p==='/api/admin/pages'&&m==='GET')return json(res,200,pageList(db));
 if(p==='/api/admin/pages'&&m==='POST'){const b=await body(req);const slug=str(b.slug,40).toLowerCase().trim();
   if(!SLUG_RE.test(slug))return json(res,400,{error:'Адрес страницы: только латинские буквы, цифры и дефис, не короче 2 символов'});

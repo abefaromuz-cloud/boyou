@@ -3,7 +3,7 @@ let PRODUCTS=[],CATS=[],PF={id:null,images:[]},SM={id:0,type:'in'};
 const money=n=>Number(n||0).toLocaleString('ru-RU')+' ₽';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(u,m,d){const r=await fetch(u,{method:m||'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:d?JSON.stringify(d):undefined});const x=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401&&token){token='';sessionStorage.removeItem('boyouadmintoken')}throw new Error(x.error||'Ошибка')}return x}
-async function login(){try{const d=await api('/api/admin/login','POST',{email:email.value,password:password.value});token=d.token;sessionStorage.setItem('boyouadmintoken',token);show('products')}catch(e){err.textContent=e.message}}
+async function login(){try{const d=await api('/api/admin/login','POST',{email:email.value,password:password.value});token=d.token;sessionStorage.setItem('boyouadmintoken',token);show('dashboard')}catch(e){err.textContent=e.message}}
 async function logout(){try{await api('/api/admin/logout','POST')}catch(e){}token='';sessionStorage.removeItem('boyouadmintoken');location.reload()}
 const inp='width:100%;padding:11px;border:1px solid #E5E7EB;border-radius:10px;margin:6px 0 14px;font:inherit;background:#fff';
 const lbl='font-weight:700;font-size:13.5px;display:block';
@@ -21,15 +21,16 @@ function textToCols(t){const cols=[];let cur=null;t.split('\n').forEach(l=>{l=l.
 function specsToText(a){return (a||[]).map(r=>r[0]+' | '+r[1]).join('\n')}
 function textToSpecs(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf('|');return i<0?null:[l.slice(0,i).trim(),l.slice(i+1).trim()]}).filter(r=>r&&r[0]&&r[1])}
 
-async function show(t){document.getElementById('login').style.display='none';document.getElementById('panel').style.display='block';const c=document.getElementById('content');
+async function showSection(t){document.getElementById('login').style.display='none';document.getElementById('panel').style.display='block';const c=document.getElementById('content');
 try{
 if(t==='products'){[PRODUCTS,CATS]=await Promise.all([api('/api/admin/products'),api('/api/admin/categories')]);renderProductsPage()}
 if(t==='stock'){[PRODUCTS,CATS]=await Promise.all([api('/api/admin/products'),api('/api/admin/categories')]);renderStockPage()}
 if(t==='cats'){const c2=await api('/api/admin/categories');c.innerHTML='<div class="section-head"><h2>Категории</h2><button class="btn btn-primary" onclick="addCat()">Добавить</button></div><div class="grid">'+c2.map(x=>`<div class="card"><div class="body"><h3>${esc(x.icon)} ${esc(x.name)}</h3><div><button class="btn btn-light" onclick="renameCat(${x.id})">Переименовать</button> <button class="btn btn-light" onclick="del('/api/admin/categories/${x.id}','cats')">Удалить</button></div></div></div>`).join('')+'</div>'}
-if(t==='banners'){const b=await api('/api/admin/banners');c.innerHTML='<div class="section-head"><h2>Баннеры</h2><button class="btn btn-primary" onclick="editBanner()">Добавить</button></div><div class="grid">'+b.map(x=>`<div class="card"><div class="body"><h3>${esc(x.title)}</h3><p>${esc(x.lead)}</p><button class="btn btn-light" onclick='editBanner(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button> <button class="btn btn-light" onclick="del('/api/admin/banners/${x.id}','banners')">Удалить</button></div></div>`).join('')+'</div>'}
-if(t==='promos'){const p=await api('/api/admin/promo-cards');c.innerHTML='<div class="section-head"><h2>Промо-карточки</h2></div><div class="grid">'+p.map(x=>`<div class="card"><div class="body"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p><button class="btn btn-light" onclick='editPromo(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button></div></div>`).join('')+'</div>'}
+if(t==='banners'){await renderBannersAdmin()}
+if(t==='promos'){await renderPromosAdmin()}
+if(t==='dashboard'){await renderDashboard()}
 if(t==='pages'){await renderPagesAdmin()}
-if(t==='orders'){const o=await api('/api/admin/orders');c.innerHTML='<div class="section-head"><h2>Заказы</h2></div>'+(o.map(x=>`<div class="card" style="margin-bottom:12px"><div class="body"><b>Заказ №${x.id}</b><p>${esc(x.customer.name)}, ${esc(x.customer.phone)}</p><p>${(x.items||[]).map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</p><p><b>${money(x.total)}</b> · ${esc(x.status)}</p><select onchange="setStatus(${x.id},this.value)">${['new','paid','shipped','done','cancelled'].map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join('')}</select><p style="${hint}">При статусе cancelled товар автоматически возвращается на склад.</p></div></div>`).join('')||'<p>Заказов пока нет.</p>')}
+if(t==='orders'){await renderOrdersAdmin()}
 if(t==='password'){c.innerHTML=`<div class="section-head"><h2>Смена пароля</h2></div><div class="card" style="max-width:460px;padding:24px"><label style="${lbl}">Текущий пароль<input id="op" type="password" style="${inp}"></label><label style="${lbl}">Новый пароль (не короче 8 символов)<input id="np" type="password" style="${inp}"></label><button class="btn btn-primary" onclick="changePass()">Сохранить</button><p id="pmsg"></p></div>`}
 if(t==='layout'){const s=await api('/api/admin/settings');renderLayout(s)}
 }catch(e){if(!token){location.reload()}else{c.innerHTML='<p style="color:#DC2626">'+esc(e.message)+'</p>'}}}
@@ -169,43 +170,68 @@ async function del(u,tab){if(!confirm('Удалить?'))return;try{await api(u,
 async function addCat(){const n=prompt('Название категории:');if(!n)return;await api('/api/admin/categories','POST',{name:n,icon:'📦'});show('cats')}
 async function renameCat(id){const c=(await api('/api/admin/categories')).find(x=>x.id===id);const n=prompt('Новое название:',c.name);if(!n)return;const i=prompt('Иконка (эмодзи):',c.icon);await api('/api/admin/categories/'+id,'PUT',{name:n,icon:i||c.icon});show('cats')}
 
-/* ---------- PAGES (СТРАНИЦЫ САЙТА) ---------- */
-let PG_LIST=[];
-async function renderPagesAdmin(){const c=document.getElementById('content');PG_LIST=await api('/api/admin/pages');
-c.innerHTML='<div class="section-head"><div><h2>Страницы</h2><p>Тексты страниц сайта. Нажмите «Изменить», чтобы поправить заголовок и текст.</p></div><button class="btn btn-primary" onclick="editPage(\'\')">+ Новая страница</button></div><div class="grid">'+PG_LIST.map(x=>`<div class="card"><div class="body"><span class="sku">/page-${esc(x.slug)}.html${x.published?'':' · скрыта'}${x.modified&&x.builtin?' · изменена':''}</span><h3>${esc(x.title)}</h3><p>${esc(x.subtitle||'')}</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-light" style="${sbtn}" onclick="editPage('${esc(x.slug)}')">Изменить</button><a class="btn btn-light" style="${sbtn}" href="/page-${esc(x.slug)}.html" target="_blank">Открыть</a>${x.builtin?(x.modified?`<button class="btn btn-light" style="${sbtn}" onclick="resetPage('${esc(x.slug)}',true)">Сбросить к исходному</button>`:''):`<button class="btn btn-light" style="${sbtn};color:#DC2626" onclick="resetPage('${esc(x.slug)}',false)">Удалить</button>`}</div></div></div>`).join('')+'</div>'}
-function pgIns(open,close){const t=document.getElementById('pg_body');const a=t.selectionStart,b=t.selectionEnd;const sel=t.value.slice(a,b);t.value=t.value.slice(0,a)+open+sel+close+t.value.slice(b);t.focus();t.selectionStart=a+open.length;t.selectionEnd=a+open.length+sel.length}
-function pgLink(){const u=prompt('Адрес ссылки (например /catalog.html или https://…):','/catalog.html');if(u)pgIns('<a href="'+u.replace(/"/g,'')+'">','</a>')}
-function pgBtn(){const u=prompt('Куда ведёт кнопка:','/catalog.html');if(u)pgIns('<a class="btn btn-primary" href="'+u.replace(/"/g,'')+'">','</a>')}
-function editPage(slug){const x=PG_LIST.find(p=>p.slug===slug)||{published:true,title:'',subtitle:'',body:'',seoTitle:'',seoDescription:''};const isNew=!x.slug;
-const tb='padding:6px 10px;font-size:12.5px';
-openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">${isNew?'Новая страница':'Изменить страницу'}</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
-<label style="${lbl}">Заголовок страницы *<input id="pg_title" value="${esc(x.title)}" style="${inp}"></label>
-<label style="${lbl}">Подзаголовок <span style="${hint}">(необязательно, под заголовком)</span><input id="pg_sub" value="${esc(x.subtitle||'')}" style="${inp}"></label>
-<label style="${lbl}">Адрес страницы ${isNew?'<span style="'+hint+'">— латиницей, например: guarantee → страница откроется как /page-guarantee.html</span>':''}<input id="pg_slug" value="${esc(x.slug||'')}" ${isNew?'':'disabled'} placeholder="guarantee" style="${inp}"></label>
-<div style="${lbl}">Текст страницы <span style="${hint}">— можно использовать кнопки ниже или писать HTML</span></div>
-<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<h2 class=&quot;ab-h2&quot;>','</h2>')">Заголовок</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<p>','</p>')">Абзац</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<b>','</b>')">Жирный</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<ul>\\n<li>','</li>\\n</ul>')">Список</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgIns('<div class=&quot;ab-text&quot;><p>','</p></div>')">Блок с рамкой</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgLink()">Ссылка</button><button type="button" class="btn btn-light" style="${tb}" onclick="pgBtn()">Кнопка</button></div>
-<textarea id="pg_body" rows="16" style="${inp};font-family:ui-monospace,Consolas,monospace;font-size:13px;margin-top:0">${esc(x.body||'')}</textarea>
-<p style="${hint};margin:-6px 0 14px">Подстановки из «Шапка и подвал»: {{phone}} — телефоны, {{email}}, {{address}}, {{workHours}}. Если значение пустое, блок с атрибутом data-need="…" скрывается.</p>
-<label style="${lbl}">Заголовок для поисковиков (SEO)<input id="pg_seot" value="${esc(x.seoTitle||'')}" style="${inp}"></label>
-<label style="${lbl}">Описание для поисковиков (SEO)<textarea id="pg_seod" rows="2" style="${inp}">${esc(x.seoDescription||'')}</textarea></label>
-<label style="${lbl};margin-bottom:18px"><input id="pg_pub" type="checkbox" ${x.published!==false?'checked':''}> Страница опубликована</label>
-<p id="pg_err" style="color:#DC2626;font-weight:700"></p>
-<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" onclick="savePage(${isNew?'true':'false'},false)">Сохранить</button><button class="btn btn-light" onclick="savePage(${isNew?'true':'false'},true)">Сохранить и открыть</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,940)}
-async function savePage(isNew,openAfter){const g=id=>document.getElementById(id);const err=g('pg_err');err.textContent='';
-const data={title:g('pg_title').value.trim(),subtitle:g('pg_sub').value.trim(),body:g('pg_body').value,seoTitle:g('pg_seot').value.trim(),seoDescription:g('pg_seod').value.trim(),published:g('pg_pub').checked};
-if(!data.title){err.textContent='Укажите заголовок страницы';return}
-const slug=g('pg_slug').value.trim().toLowerCase();if(isNew){if(!slug){err.textContent='Укажите адрес страницы латиницей';return}data.slug=slug}
-try{if(isNew)await api('/api/admin/pages','POST',data);else await api('/api/admin/pages/'+slug,'PUT',data);closeModal();await renderPagesAdmin();if(openAfter)window.open('/page-'+slug+'.html','_blank')}catch(e){err.textContent=e.message}}
-async function resetPage(slug,builtin){if(!confirm(builtin?'Вернуть исходный текст страницы? Ваши правки будут удалены.':'Удалить страницу?'))return;try{await api('/api/admin/pages/'+slug,'DELETE');renderPagesAdmin()}catch(e){alert(e.message)}}
+/* ===================== НАВИГАЦИЯ ===================== */
+const TITLES={dashboard:'Обзор магазина',products:'Товары',cats:'Категории',stock:'Склад',orders:'Заказы',pages:'Страницы сайта',banners:'Баннеры на главной',promos:'Промо-карточки',layout:'Шапка и подвал',password:'Смена пароля'};
+async function show(t){document.getElementById('login').style.display='none';document.getElementById('panel').style.display='block';
+ document.querySelectorAll('.nav').forEach(a=>a.classList.toggle('on',a.dataset.s===t));
+ document.getElementById('pageTitle').textContent=TITLES[t]||'';closeSide();
+ await showSection(t);refreshBadges();window.scrollTo(0,0)}
+function toggleSide(){document.getElementById('side').classList.toggle('open')}
+function closeSide(){const s=document.getElementById('side');if(s)s.classList.remove('open')}
+async function refreshBadges(){try{const b=await api('/api/admin/badges');const o=document.getElementById('bdOrders'),l=document.getElementById('bdLow');o.textContent=b.newOrders;o.style.display=b.newOrders?'':'none';l.textContent=b.low;l.style.display=b.low?'':'none'}catch(e){}}
+const fmt=n=>Number(n||0).toLocaleString('ru-RU');
+const STATUS={new:['Новый','#FEF3C7','#B45309'],paid:['Оплачен','#DBEAFE','#1D4ED8'],shipped:['Отправлен','#E0E7FF','#4338CA'],done:['Выполнен','#DCFCE7','#166534'],cancelled:['Отменён','#FEE2E2','#B91C1C']};
+const statusPill=s=>{const x=STATUS[s]||[s,'#EEE','#555'];return `<span class="pill" style="background:${x[1]};color:${x[2]}">${esc(x[0])}</span>`};
+const dt=iso=>new Date(iso).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 
-/* ---------- БАННЕРЫ И ПРОМО-КАРТОЧКИ С ЗАГРУЗКОЙ ФОТО ---------- */
+/* ===================== ОБЗОР (CRM) ===================== */
+let DASH=null,DSORT={k:'month',dir:-1};
+async function renderDashboard(){const c=document.getElementById('content');const d=await api('/api/admin/stats');DASH=d;const k=d.kpi;
+const kp=(cls,ic,v,l,s)=>`<div class="kpi ${cls}"><div class="kpi-ic">${ic}</div><div><div class="kpi-v">${v}</div><div class="kpi-l">${l}</div>${s?`<div class="kpi-s">${s}</div>`:''}</div></div>`;
+const PER=[['day','Сегодня'],['week','7 дней'],['month','30 дней'],['year','Год (365 дней)']];
+c.innerHTML=`<div class="kpis">
+${kp('','📦',fmt(k.productsActive),'Товаров на сайте','всего в каталоге: '+fmt(k.productsTotal))}
+${kp('blue','🧮',fmt(k.units),'Единиц на складе','на сумму '+money(k.stockValue))}
+${kp('amber','⚠️',fmt(k.low),'Заканчиваются','ниже минимального остатка')}
+${kp('red','🚫',fmt(k.out),'Нет в наличии','остаток 0')}
+${kp('green','🛒',fmt(k.newOrders),'Новых заказов','всего заказов: '+fmt(k.ordersTotal))}
+${kp('green','💰',money(k.revenueTotal),'Выручка за всё время','без отменённых заказов')}</div>
+<div class="periods">${PER.map(([key,label])=>{const p=d.periods[key];return `<div class="per"><h4>Продажи · ${label}</h4><div class="rev">${money(p.revenue)}</div><div class="row"><span>Заказов</span><b>${fmt(p.orders)}</b></div><div class="row"><span>Продано единиц</span><b>${fmt(p.units)}</b></div></div>`}).join('')}</div>
+<div class="two-col"><div class="box"><h3>Выручка за 30 дней</h3><div id="chartBox"></div></div><div class="box"><h3>Последние заказы</h3><div id="recentBox"></div></div></div>
+<div class="box"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><h3 style="margin:0">Остатки и продажи по товарам</h3><input class="search" id="dsearch" placeholder="Поиск по названию или артикулу" oninput="renderDashTable()"></div><div class="scroll" id="dtable"></div><p style="color:var(--mut);font-size:12.5px;margin:12px 0 0">Периоды считаются скользящими: «7 дней» — с учётом сегодняшнего дня. Отменённые заказы не учитываются. Для прихода и списания товара откройте раздел «Склад».</p></div>`;
+drawChart(d.chart);
+document.getElementById('recentBox').innerHTML=d.recentOrders.length?`<table class="tbl"><tbody>${d.recentOrders.map(o=>`<tr style="cursor:pointer" onclick="show('orders')"><td><b>№${o.id}</b><div style="color:var(--mut);font-size:12px">${dt(o.createdAt)}</div></td><td>${esc(o.customer)}</td><td class="num"><b>${money(o.total)}</b><div>${statusPill(o.status)}</div></td></tr>`).join('')}</tbody></table>`:'<p style="color:var(--mut)">Заказов пока нет.</p>';
+renderDashTable()}
+function drawChart(ch){const W=720,H=210,pl=40,pb=24,pt=10,n=ch.length;const max=Math.max(1,...ch.map(x=>x.revenue));const bw=(W-pl-10)/n;
+let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
+for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);s+=`<line x1="${pl}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#EEF1F5"/><text x="${pl-6}" y="${y+3}" text-anchor="end">${i?fmt(Math.round(max*i/4)):0}</text>`}
+ch.forEach((x,i)=>{const h=(H-pt-pb)*x.revenue/max;const bx=pl+i*bw+2;s+=`<rect x="${bx}" y="${H-pb-h}" width="${Math.max(2,bw-4)}" height="${Math.max(h,x.revenue?2:0)}" rx="3" fill="#FF6A00" opacity=".9"><title>${x.date}: ${money(x.revenue)}, заказов: ${x.orders}</title></rect>`;if(i%5===0)s+=`<text x="${bx+bw/2}" y="${H-8}" text-anchor="middle">${x.date.slice(8)}.${x.date.slice(5,7)}</text>`});
+document.getElementById('chartBox').innerHTML=s+'</svg>'}
+function setDSort(k){DSORT=DSORT.k===k?{k,dir:-DSORT.dir}:{k,dir:-1};renderDashTable()}
+function renderDashTable(){if(!DASH)return;const q=(document.getElementById('dsearch').value||'').toLowerCase().trim();
+const val=p=>DSORT.k==='stock'?p.stock:DSORT.k==='name'?p.name.toLowerCase():DSORT.k==='revenueYear'?p.sold.revenueYear:p.sold[DSORT.k];
+const rows=DASH.products.filter(p=>!q||(p.name+' '+p.sku).toLowerCase().includes(q)).sort((a,b)=>{const x=val(a),y=val(b);return (x>y?1:x<y?-1:0)*DSORT.dir});
+const T={day:0,week:0,month:0,year:0,revenueYear:0,stock:0};rows.forEach(p=>{T.day+=p.sold.day;T.week+=p.sold.week;T.month+=p.sold.month;T.year+=p.sold.year;T.revenueYear+=p.sold.revenueYear;T.stock+=p.stock});
+const st=p=>p.stock<=0?['Нет в наличии','#FEE2E2','#B91C1C']:p.stock<=p.minStock?['Заканчивается','#FEF3C7','#B45309']:['В наличии','#DCFCE7','#166534'];
+const th=(k,l,cls)=>`<th class="sort ${cls||''}" onclick="setDSort('${k}')">${l}${DSORT.k===k?(DSORT.dir<0?' ↓':' ↑'):''}</th>`;
+document.getElementById('dtable').innerHTML=`<table class="tbl" style="min-width:860px"><thead><tr><th>Артикул</th>${th('name','Товар')}${th('stock','На складе','num')}<th>Статус</th>${th('day','Сегодня','num')}${th('week','7 дн.','num')}${th('month','30 дн.','num')}${th('year','Год','num')}${th('revenueYear','Выручка за год','num')}</tr></thead><tbody>${rows.map(p=>{const s=st(p);return `<tr><td style="white-space:nowrap;font-weight:700">${esc(p.sku||'—')}</td><td style="max-width:340px">${esc(p.name)}${p.active?'':' <span class="pill" style="background:#EEE;color:#666">скрыт</span>'}</td><td class="num"><b>${fmt(p.stock)}</b></td><td><span class="pill" style="background:${s[1]};color:${s[2]}">${s[0]}</span></td><td class="num">${fmt(p.sold.day)}</td><td class="num">${fmt(p.sold.week)}</td><td class="num">${fmt(p.sold.month)}</td><td class="num">${fmt(p.sold.year)}</td><td class="num">${money(p.sold.revenueYear)}</td></tr>`}).join('')||'<tr><td colspan="9" style="padding:22px;text-align:center;color:var(--mut)">Товаров не найдено</td></tr>'}</tbody><tfoot><tr><td></td><td>Итого (${rows.length} поз.)</td><td class="num">${fmt(T.stock)}</td><td></td><td class="num">${fmt(T.day)}</td><td class="num">${fmt(T.week)}</td><td class="num">${fmt(T.month)}</td><td class="num">${fmt(T.year)}</td><td class="num">${money(T.revenueYear)}</td></tr></tfoot></table>`}
+
+/* ===================== ЗАКАЗЫ ===================== */
+async function renderOrdersAdmin(){const c=document.getElementById('content');const o=await api('/api/admin/orders');
+c.innerHTML=`<div class="section-head"><p>Заказы с сайта. При статусе «Отменён» товар автоматически возвращается на склад.</p></div>`+(o.length?`<div class="box scroll" style="padding:6px 14px"><table class="tbl" style="min-width:820px"><thead><tr><th>№</th><th>Дата</th><th>Клиент</th><th>Состав заказа</th><th class="num">Сумма</th><th>Статус</th></tr></thead><tbody>${o.map(x=>`<tr><td><b>${x.id}</b></td><td style="white-space:nowrap">${dt(x.createdAt)}</td><td>${esc(x.customer.name)}<div style="color:var(--mut)">${esc(x.customer.phone)}</div>${x.customer.address?`<div style="color:var(--mut);font-size:12.5px">${esc(x.customer.address)}</div>`:''}${x.comment?`<div style="font-size:12.5px;margin-top:4px">💬 ${esc(x.comment)}</div>`:''}</td><td>${(x.items||[]).map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</td><td class="num"><b>${money(x.total)}</b></td><td>${statusPill(x.status)}<br><select onchange="setStatus(${x.id},this.value)" style="margin-top:6px;padding:6px;border:1px solid #D5DCE5;border-radius:8px">${Object.keys(STATUS).map(s=>`<option value="${s}" ${x.status===s?'selected':''}>${STATUS[s][0]}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`:'<div class="box"><p style="margin:0;color:var(--mut)">Заказов пока нет.</p></div>')}
+
+/* ===================== БАННЕРЫ И ПРОМО-КАРТОЧКИ ===================== */
 let IMG_NEW='';
+async function renderBannersAdmin(){const c=document.getElementById('content');const b=await api('/api/admin/banners');
+c.innerHTML=`<div class="section-head"><p>Слайды на главной странице. Первый слайд показывается первым (порядок — по возрастанию номера).</p><button class="btn btn-primary" onclick="editBanner()">+ Добавить слайд</button></div><div class="grid">`+b.sort((x,y)=>x.order-y.order).map(x=>`<div class="card" style="${x.active?'':'opacity:.6'}"><div class="media">${x.image?`<img src="${esc(x.image)}" alt="">`:'🖼'}</div><div class="body"><span class="sku">№${x.order}${x.active?'':' · скрыт'}</span><h3>${esc(String(x.title||'').replace(/<[^>]+>/g,' '))}</h3><p>${esc(x.lead||'')}</p><button class="btn btn-light" onclick='editBanner(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button> <button class="btn btn-light" style="color:#DC2626" onclick="del('/api/admin/banners/${x.id}','banners')">Удалить</button></div></div>`).join('')+'</div>'+(b.length?'':'<div class="box"><p style="margin:0;color:var(--mut)">Слайдов пока нет — на главной показывается стандартный. Добавьте свой.</p></div>')}
+async function renderPromosAdmin(){const c=document.getElementById('content');const p=await api('/api/admin/promo-cards');
+c.innerHTML=`<div class="section-head"><p>Три карточки справа от слайдера на главной странице.</p></div><div class="grid">`+p.map(x=>`<div class="card" style="${x.active?'':'opacity:.6'}"><div class="media">${x.image?`<img src="${esc(x.image)}" alt="">`:'🎴'}</div><div class="body"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p><button class="btn btn-light" onclick='editPromo(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button></div></div>`).join('')+'</div>'}
 async function pickImage(input,previewId,max){const f=input.files[0];if(!f)return;const d=await resizeImage(f,max||1800);if(!d){alert('Не удалось прочитать картинку');return}IMG_NEW=d;const el=document.getElementById(previewId);if(el){el.src=d;el.style.display='block'}}
 function editBanner(x){x=x||{};IMG_NEW='';
-openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">${x.id?'Изменить баннер':'Новый баннер'}</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
+openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">${x.id?'Изменить слайд':'Новый слайд'}</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
 <label style="${lbl}">Заголовок <span style="${hint}">— &lt;b&gt;слово&lt;/b&gt; выделяет слово цветом, &lt;br&gt; переносит строку</span><input id="bn_title" value="${esc(x.title||'')}" style="${inp}"></label>
 <label style="${lbl}">Подзаголовок<textarea id="bn_lead" rows="3" style="${inp}">${esc(x.lead||'')}</textarea></label>
-<label style="${lbl}">Фото баннера <span style="${hint}">— лучше широкое, от 1600 px; текст ложится слева, главное на фото — справа</span><input type="file" accept="image/png,image/jpeg,image/webp" onchange="pickImage(this,'bn_prev',1800)" style="${inp}"></label>
+<label style="${lbl}">Фото слайда <span style="${hint}">— лучше широкое, от 1600 px; текст ложится слева, главное на фото — справа</span><input type="file" accept="image/png,image/jpeg,image/webp" onchange="pickImage(this,'bn_prev',1800)" style="${inp}"></label>
 <img id="bn_prev" src="${esc(x.image||'')}" style="max-width:100%;max-height:200px;border-radius:12px;margin-bottom:14px;${x.image?'':'display:none'}">
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><label style="${lbl}">Порядок<input id="bn_order" type="number" value="${x.order||1}" style="${inp}"></label><label style="${lbl}"><br><input id="bn_active" type="checkbox" ${x.active!==false?'checked':''}> Показывать на сайте</label></div>
 <p id="bn_err" style="color:#DC2626;font-weight:700"></p>
@@ -225,5 +251,31 @@ openModal(`<div style="display:flex;justify-content:space-between;align-items:ce
 async function savePromo(id){const g=i=>document.getElementById(i);const data={title:g('pr_title').value.trim(),text:g('pr_text').value.trim(),buttonText:g('pr_btn').value.trim(),buttonUrl:g('pr_url').value.trim(),active:g('pr_active').checked};if(IMG_NEW)data.imageDataUrl=IMG_NEW;
 try{await api('/api/admin/promo-cards/'+id,'PUT',data);closeModal();show('promos')}catch(e){g('pr_err').textContent=e.message}}
 
+/* ===================== СТРАНИЦЫ + ВИЗУАЛЬНЫЙ РЕДАКТОР ===================== */
+let PG_LIST=[],PGED=null;
+async function renderPagesAdmin(){const c=document.getElementById('content');PG_LIST=await api('/api/admin/pages');
+c.innerHTML='<div class="section-head"><p>Тексты страниц сайта. Нажмите «Изменить» — откроется визуальный редактор.</p><button class="btn btn-primary" onclick="editPage(\'\')">+ Новая страница</button></div><div class="grid">'+PG_LIST.map(x=>`<div class="card"><div class="body"><span class="sku">/page-${esc(x.slug)}.html${x.published?'':' · скрыта'}${x.modified&&x.builtin?' · изменена':''}</span><h3>${esc(x.title)}</h3><p>${esc(x.subtitle||'')}</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-light" style="${sbtn}" onclick="editPage('${esc(x.slug)}')">Изменить</button><a class="btn btn-light" style="${sbtn}" href="/page-${esc(x.slug)}.html" target="_blank">Открыть</a>${x.builtin?(x.modified?`<button class="btn btn-light" style="${sbtn}" onclick="resetPage('${esc(x.slug)}',true)">Сбросить к исходному</button>`:''):`<button class="btn btn-light" style="${sbtn};color:#DC2626" onclick="resetPage('${esc(x.slug)}',false)">Удалить</button>`}</div></div></div>`).join('')+'</div>'}
+async function uploadPageImage(file){const d=await resizeImage(file,1600);if(!d)throw new Error('Не удалось прочитать картинку');const r=await api('/api/admin/upload-image','POST',{imageDataUrl:d});return r.url}
+function editPage(slug){const x=PG_LIST.find(p=>p.slug===slug)||{published:true,title:'',subtitle:'',body:'',seoTitle:'',seoDescription:''};const isNew=!x.slug;
+openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">${isNew?'Новая страница':'Изменить страницу'}</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><label style="${lbl}">Заголовок страницы *<input id="pg_title" value="${esc(x.title)}" style="${inp}"></label>
+<label style="${lbl}">Подзаголовок <span style="${hint}">(под заголовком, необязательно)</span><input id="pg_sub" value="${esc(x.subtitle||'')}" style="${inp}"></label></div>
+${isNew?`<label style="${lbl}">Адрес страницы <span style="${hint}">— латиницей, например guarantee → страница откроется как /page-guarantee.html</span><input id="pg_slug" placeholder="guarantee" style="${inp}"></label>`:`<input id="pg_slug" type="hidden" value="${esc(x.slug)}">`}
+<div style="${lbl};margin-bottom:8px">Текст страницы</div>
+<div id="pg_wys"></div>
+<p style="${hint};margin:8px 0 16px">Подстановки из «Шапка и подвал»: {{phone}} — телефоны, {{email}}, {{address}}, {{workHours}}. Блоки, где значение не заполнено, на сайте скрываются.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><label style="${lbl}">Заголовок для поисковиков (SEO)<input id="pg_seot" value="${esc(x.seoTitle||'')}" style="${inp}"></label>
+<label style="${lbl}">Описание для поисковиков (SEO)<input id="pg_seod" value="${esc(x.seoDescription||'')}" style="${inp}"></label></div>
+<label style="${lbl};margin-bottom:18px"><input id="pg_pub" type="checkbox" ${x.published!==false?'checked':''}> Страница опубликована</label>
+<p id="pg_err" style="color:#DC2626;font-weight:700"></p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" onclick="savePage(${isNew?'true':'false'},false)">Сохранить</button><button class="btn btn-light" onclick="savePage(${isNew?'true':'false'},true)">Сохранить и открыть</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,1040);
+PGED=WYS.create(document.getElementById('pg_wys'),x.body||'',{uploadImage:uploadPageImage})}
+async function savePage(isNew,openAfter){const g=id=>document.getElementById(id);const err=g('pg_err');err.textContent='';
+const data={title:g('pg_title').value.trim(),subtitle:g('pg_sub').value.trim(),body:PGED.getHTML(),seoTitle:g('pg_seot').value.trim(),seoDescription:g('pg_seod').value.trim(),published:g('pg_pub').checked};
+if(!data.title){err.textContent='Укажите заголовок страницы';return}
+const slug=g('pg_slug').value.trim().toLowerCase();if(isNew){if(!slug){err.textContent='Укажите адрес страницы латиницей';return}data.slug=slug}
+try{if(isNew)await api('/api/admin/pages','POST',data);else await api('/api/admin/pages/'+slug,'PUT',data);closeModal();await renderPagesAdmin();if(openAfter)window.open('/page-'+slug+'.html','_blank')}catch(e){err.textContent=e.message}}
+async function resetPage(slug,builtin){if(!confirm(builtin?'Вернуть исходный текст страницы? Ваши правки будут удалены.':'Удалить страницу?'))return;try{await api('/api/admin/pages/'+slug,'DELETE');renderPagesAdmin()}catch(e){alert(e.message)}}
+
 async function setStatus(id,status){await api('/api/admin/orders/'+id,'PUT',{status});show('orders')}
-(async()=>{if(token){try{await api('/api/admin/me');show('products')}catch(e){token='';sessionStorage.removeItem('boyouadmintoken')}}})();
+(async()=>{if(token){try{await api('/api/admin/me');show('dashboard')}catch(e){token='';sessionStorage.removeItem('boyouadmintoken')}}})();
