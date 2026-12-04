@@ -15,7 +15,7 @@ function notify(msg){const t=document.getElementById('toast');if(!t)return;t.tex
 function toggleFav(id,btn){id=Number(id);const l=favs(),i=l.indexOf(id);if(i<0)l.push(id);else l.splice(i,1);localStorage.setItem('boyoufav',JSON.stringify(l));if(btn)btn.classList.toggle('on',i<0);updateCounts();notify(i<0?'Добавлено в избранное':'Удалено из избранного');if(window.onListChange)window.onListChange()}
 function toggleCmp(id,btn){id=Number(id);const l=cmps(),i=l.indexOf(id);if(i<0){if(l.length>=4){notify('В сравнении может быть не больше 4 товаров');return}l.push(id)}else l.splice(i,1);localStorage.setItem('boyoucmp',JSON.stringify(l));if(btn)btn.classList.toggle('on',i<0);updateCounts();notify(i<0?'Добавлено к сравнению':'Убрано из сравнения');if(window.onListChange)window.onListChange()}
 function add(p){const c=cart();const f=c.find(i=>i.id===p.id);if(f)f.qty++;else c.push({id:p.id,qty:1});setCart(c);notify('Добавлено в корзину')}
-const ICO={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',cmp:'<path d="M5 20V10M10 20V4M15 20V13M20 20V8"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'};
+const ICO={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',cmp:'<path d="M5 20V10M10 20V4M15 20V13M20 20V8"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',wa:'<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z"/>',tg:'<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/><path d="M9 13l12-9"/>'};
 const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 
 (function(){const s=document.createElement('style');s.textContent=`
@@ -92,6 +92,13 @@ body.dr-open{overflow:hidden}body.dr-open .dr{transform:none;visibility:visible}
 .dr-body a i{font-style:normal;width:24px;text-align:center}.dr-body a em{margin-left:auto;font-style:normal;font-size:12px;color:#9CA3AF}
 .dr-body .dr-ph{font-weight:800}
 @media(max-width:800px){.hd-burger{display:grid}.hd-nav{display:none}}
+.fab{position:fixed;right:14px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:10px}
+.fab a{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 8px 20px -6px rgba(20,26,34,.5);transition:transform .15s}
+.fab a:hover{transform:translateY(-2px)}.fab a:active{transform:scale(.94)}
+.fab a .ic{width:22px;height:22px;stroke:#fff}
+.fab .f-phone{background:var(--accent)}.fab .f-wa{background:#25D366}.fab .f-tg{background:#229ED9}
+body:has(.pp-bar) .fab{bottom:86px}
+@media(min-width:801px){.fab{right:22px;bottom:22px}.fab a{width:50px;height:50px}}
 `;document.head.appendChild(s)})();
 
 function avail(p){const s=Number(p.stock)||0,min=Number(p.minStock);if(s<=0)return{t:'Нет в наличии — под заказ',c:'#9CA3AF'};if(s<(isNaN(min)?5:Math.max(min,1)))return{t:'Мало',c:'#F59E0B'};if(s<100)return{t:'Много',c:'#16A34A'};return{t:'Очень много',c:'#16A34A'}}
@@ -141,18 +148,28 @@ async function loadHdCats(){const el=document.getElementById('hdCats');if(!el)re
   HD_CATS_HTML=`<a href="/catalog.html"><i>📋</i>Все товары</a>`+list.map(c=>`<a href="/catalog.html?category=${esc(c.id)}"><i>${esc(c.icon||'•')}</i>${esc(c.name)}${cnt[c.id]?`<em>${cnt[c.id]}</em>`:''}</a>`).join('')}catch(e){HD_CATS_HTML='<a href="/catalog.html"><i>📋</i>Все товары</a>'}}
  el.innerHTML=HD_CATS_HTML;const dc=document.getElementById('drCats');if(dc)dc.innerHTML=HD_CATS_HTML}
 
+let FAB_DATA=null;
+function drawFab(){const d=FAB_DATA||{};
+ const site=phonesOf(SETTINGS.header.phone||SETTINGS.footer.phone)[0];
+ const ph=d.phone===null?'':(d.phone||(site?telUrl(site):''));
+ const items=[ph?{c:'f-phone',h:ph,i:'phone',t:'Позвонить'}:null,d.whatsapp?{c:'f-wa',h:d.whatsapp,i:'wa',t:'Написать в WhatsApp',x:1}:null,d.telegram?{c:'f-tg',h:d.telegram,i:'tg',t:'Написать в Telegram',x:1}:null].filter(Boolean);
+ let el=document.getElementById('fab');
+ if(!items.length){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='fab';el.className='fab';document.body.appendChild(el)}
+ el.innerHTML=items.map(x=>`<a class="${x.c}" href="${esc(safeUrl(x.h))}" aria-label="${esc(x.t)}" title="${esc(x.t)}"${x.x?' target="_blank" rel="noopener"':''}>${svg(x.i)}</a>`).join('')}
+async function loadFab(){try{FAB_DATA=await API.get('/api/contact-buttons')}catch(e){FAB_DATA=null}drawFab()}
+
 function renderFooter(s){const f=s.footer,h=s.header;
  const logo=h.logoImage?`<img src="${esc(h.logoImage)}" alt="" style="height:36px;width:auto">`:`<span>${esc(h.logoLetter)}</span>`;
  const cols=(f.columns||[]).map(c=>`<div><h4>${esc(c.title)}</h4>${(c.links||[]).map(l=>`<a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a>`).join('')}</div>`).join('');
  const contacts=`<div><h4>Контакты</h4>${phonesOf(f.phone).map(p=>`<a href="${esc(telUrl(p))}">${esc(p)}</a>`).join('')}${f.email?`<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`:''}${f.address?`<span style="display:block;margin:8px 0;font-size:14px">${esc(f.address)}</span>`:''}${f.workHours?`<span style="display:block;margin:8px 0;font-size:14px">${esc(f.workHours)}</span>`:''}${(f.socials||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>`;
- const phone=phonesOf(f.phone||h.phone)[0];
- return `<footer><div class="container footer-inner"><div><a class="logo" href="/">${logo}${esc(h.logoText)}</a><p style="margin:14px 0 0">${esc(f.about)}</p></div>${cols}${contacts}</div><div class="container footer-bottom"><span>${esc(f.copyright)}</span><span>${esc(f.bottomText)}</span></div></footer><div class="toast" id="toast">Добавлено в корзину</div><div class="mobile-bar"><a href="/catalog.html">Каталог</a>${phone?`<a href="${esc(telUrl(phone))}">Позвонить</a>`:''}<a class="btn btn-primary" href="/cart.html">Корзина</a></div>`}
+ return `<footer><div class="container footer-inner"><div><a class="logo" href="/">${logo}${esc(h.logoText)}</a><p style="margin:14px 0 0">${esc(f.about)}</p></div>${cols}${contacts}</div><div class="container footer-bottom"><span>${esc(f.copyright)}</span><span>${esc(f.bottomText)}</span></div></footer><div class="toast" id="toast">Добавлено в корзину</div>`}
 
 function header(){return `<div id="siteHeader">${renderHeader(SETTINGS)}</div>`}
 function footer(){return ''}
-function applySettings(){const h=document.getElementById('siteHeader'),f=document.getElementById('siteFooter');if(h)h.innerHTML=renderHeader(SETTINGS);if(f)f.innerHTML=renderFooter(SETTINGS);loadHdCats();updateCounts()}
+function applySettings(){const h=document.getElementById('siteHeader'),f=document.getElementById('siteFooter');if(h)h.innerHTML=renderHeader(SETTINGS);if(f)f.innerHTML=renderFooter(SETTINGS);loadHdCats();updateCounts();drawFab()}
 document.addEventListener('DOMContentLoaded',()=>{
  const h=document.getElementById('siteHeader');if(h)document.body.insertBefore(h,document.body.firstChild);
- const f=document.createElement('div');f.id='siteFooter';f.innerHTML=renderFooter(SETTINGS);document.body.appendChild(f);updateCounts();loadHdCats();
+ const f=document.createElement('div');f.id='siteFooter';f.innerHTML=renderFooter(SETTINGS);document.body.appendChild(f);updateCounts();loadHdCats();loadFab();
  fetch('/api/settings').then(r=>r.ok?r.json():null).then(s=>{if(s&&s.header&&s.footer){SETTINGS=s;localStorage.setItem('boyousettings',JSON.stringify(s));applySettings()}}).catch(()=>{})
 });
