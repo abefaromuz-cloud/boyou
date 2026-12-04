@@ -30,11 +30,20 @@
 .pp-tr{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #E8EBF0;border-radius:14px;background:#fff;font-size:13px;line-height:1.3}
 .pp-tr b{display:block;font-size:13.5px}.pp-tr span{color:#6B7280}
 .pp-tr svg{flex:none;width:26px;height:26px;color:var(--ac);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pp-buy .pp-trust{grid-template-columns:1fr;margin:16px 0 0}
+.pp-tiers{margin:0 0 14px;border:1px solid #E8EBF0;border-radius:14px;overflow:hidden}
+.pp-tiers h4{margin:0;padding:9px 12px;font-size:13px;background:#F8F9FB;color:#6B7280;font-weight:800;border-bottom:1px solid #EEF0F3}
+.pp-tiers .t{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;font-size:14px;border-bottom:1px solid #EEF0F3;color:#4B5563}
+.pp-tiers .t:last-child{border-bottom:0}
+.pp-tiers .t b{color:#141A22}
+.pp-tiers .t.on{background:#FFF3E8;color:#141A22;font-weight:800}.pp-tiers .t.on b{color:var(--ac)}
+.pp-vol{display:none;font-style:normal;font-size:12.5px;font-weight:800;color:#fff;background:#16A34A;border-radius:8px;padding:3px 7px}
 .pp-buy{position:sticky;top:16px;border:1px solid #E8EBF0;border-radius:20px;padding:22px;background:#fff;box-shadow:0 18px 40px -26px rgba(20,26,34,.35)}
 .pp-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .pp-price b{font-size:34px;letter-spacing:-1px;line-height:1}
 .pp-price s{color:#9CA3AF;font-size:16px}
 .pp-price em{font-style:normal;font-size:12.5px;font-weight:800;color:#fff;background:#DC2626;border-radius:8px;padding:3px 7px}
+.pp-price em.pp-vol{background:#16A34A}
 .pp-sum{font-size:13.5px;color:#6B7280;margin:8px 0 14px;min-height:20px}
 .pp-qty{display:flex;align-items:center;border:1px solid #D9DEE6;border-radius:12px;overflow:hidden;height:50px;flex:none}
 .pp-qty button{width:42px;height:100%;border:0;background:#F3F5F8;font-size:20px;cursor:pointer;color:#141A22}.pp-qty button:hover{background:#E8ECF1}
@@ -71,7 +80,7 @@
 .pp-err{color:#DC2626;font-weight:700;font-size:13.5px;min-height:18px;margin:0 0 10px!important}
 .pp-ok{text-align:center;padding:10px 0}.pp-ok b{display:block;font-size:20px;margin-bottom:8px}
 .pp-skel{height:420px;border-radius:20px;background:linear-gradient(110deg,#EEF1F5 8%,#F8F9FB 18%,#EEF1F5 33%);background-size:200% 100%;animation:ppsh 1.4s linear infinite}@keyframes ppsh{to{background-position-x:-200%}}
-@media(max-width:1150px){.pp-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pp-buy{grid-column:1/-1;position:static}.pp-relgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1150px){.pp-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pp-buy{grid-column:1/-1;position:static}.pp-buy .pp-trust{grid-template-columns:1fr 1fr}.pp-relgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){.pp{padding-bottom:110px}.pp-top{grid-template-columns:1fr;gap:20px}.pp-gal{grid-template-columns:1fr}.pp-th{flex-direction:row;order:2;max-height:none;overflow-x:auto}.pp-th button{width:64px;height:64px}.pp-main{border-radius:16px}.pp-trust{grid-template-columns:1fr 1fr}.pp-buy{padding:18px}.pp-price b{font-size:30px}
  .pp-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:120;background:#fff;border-top:1px solid #E5E7EB;padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:12px;align-items:center;box-shadow:0 -10px 30px -16px rgba(20,26,34,.35)}
  .pp-bar div{flex:none;line-height:1.15}.pp-bar b{font-size:20px;display:block}.pp-bar small{color:#6B7280;font-size:12px}.pp-bar .pp-btn{flex:1;height:48px}
@@ -82,15 +91,21 @@
 <div class="pp-toast" id="toast"></div>
 <script src="/app.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
 const $=id=>document.getElementById(id);
-let P=null,QTY=1,IMGS=[],CUR=0,MAXQ=10000,TOASTT=null;
+let P=null,QTY=1,IMGS=[],CUR=0,MAXQ=10000,TOASTT=null,TIERS=[];
 const ICONS={ok:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',truck:'<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',man:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+function tiersOf(p){return (Array.isArray(p.tiers)?p.tiers:[]).map(t=>({min:Math.floor(+t.min),price:+t.price})).filter(t=>t.min>1&&t.price>0).sort((a,b)=>a.min-b.min)}
+function unitPrice(q){let pr=P.price;for(const t of TIERS){if(q>=t.min)pr=t.price}return pr}
 function toast(html){const t=$('toast');t.innerHTML=html;t.classList.add('on');clearTimeout(TOASTT);TOASTT=setTimeout(()=>t.classList.remove('on'),3800)}
 function cartQty(id){try{const c=cart();if(Array.isArray(c)){const it=c.find(x=>+x.id===+id);return it?(+it.qty||0):0}}catch(e){}return null}
 function addQty(id,n){const b=cartQty(id);try{add({id,qty:n})}catch(e){}
  let cur=cartQty(id);if(b!==null&&cur!==null){let g=0;while(cur-b<n&&g++<500){try{add({id})}catch(e){break}const nx=cartQty(id);if(nx===null||nx===cur)break;cur=nx}}
  try{setCart(cart())}catch(e){}}
-function setQty(v){v=Math.floor(+v)||1;v=Math.max(1,Math.min(MAXQ,v));QTY=v;const i=$('qty');if(i)i.value=v;const s=$('sum');if(s)s.textContent=QTY>1?`Итого: ${money(P.price*QTY)}`:'';}
+function setQty(v){v=Math.floor(+v)||1;v=Math.max(1,Math.min(MAXQ,v));QTY=v;const i=$('qty');if(i)i.value=v;
+ const u=unitPrice(QTY);const pe=$('price');if(pe)pe.textContent=money(u);const bp=$('barPrice');if(bp)bp.textContent=money(u);
+ const ve=$('vol');if(ve){const d=u<P.price?Math.round((1-u/P.price)*100):0;ve.textContent=d?'−'+d+'% за объём':'';ve.style.display=d?'inline-block':'none'}
+ let k=0;TIERS.forEach((t,j)=>{if(QTY>=t.min)k=j+1});document.querySelectorAll('.pp-tiers .t').forEach(r=>r.classList.toggle('on',+r.dataset.i===k));
+ const s=$('sum');if(s)s.textContent=QTY>1?`Итого: ${money(u*QTY)}`:'';}
 function qtyStep(d){setQty(QTY+d)}
 function buy(){if(!P)return;addQty(P.id,QTY);toast(`Добавлено в корзину: ${QTY} шт. <a href="/cart.html">Перейти →</a>`)}
 function pick(i){CUR=(i+IMGS.length)%IMGS.length;$('mainImg').src=IMGS[CUR];document.querySelectorAll('.pp-th button').forEach((b,k)=>b.classList.toggle('on',k===CUR))}
@@ -98,7 +113,7 @@ function openLb(){if(!IMGS.length)return;$('lbImg').src=IMGS[CUR];$('lb').classL
 function closeLb(){$('lb').classList.remove('on')}
 function tab(n){document.querySelectorAll('.pp-tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));document.querySelectorAll('.pp-pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+n))}
 function showSpecs(){tab('specs');$('tabs').scrollIntoView({behavior:'smooth',block:'start'})}
-function openOC(){$('ocBox').innerHTML=`<h3>Быстрый заказ</h3><p>${esc(P.name)} — ${QTY} шт., ${money(P.price*QTY)}. Менеджер свяжется с вами и подтвердит заказ.</p><label>Ваше имя<input id="ocName" autocomplete="name"></label><label>Телефон<input id="ocPhone" type="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__"></label><label>Комментарий <span style="font-weight:400;color:#6B7280">(необязательно)</span><textarea id="ocCom" rows="2"></textarea></label><p class="pp-err" id="ocErr"></p><div class="pp-row"><button class="pp-btn pri" id="ocSend" type="button" onclick="sendOC()">Отправить заказ</button><button class="pp-btn lt" style="width:auto" type="button" onclick="closeOC()">Отмена</button></div>`;$('oc').classList.add('on');setTimeout(()=>$('ocName').focus(),50)}
+function openOC(){$('ocBox').innerHTML=`<h3>Быстрый заказ</h3><p>${esc(P.name)} — ${QTY} шт., ${money(unitPrice(QTY)*QTY)}. Менеджер свяжется с вами и подтвердит заказ.</p><label>Ваше имя<input id="ocName" autocomplete="name"></label><label>Телефон<input id="ocPhone" type="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__"></label><label>Комментарий <span style="font-weight:400;color:#6B7280">(необязательно)</span><textarea id="ocCom" rows="2"></textarea></label><p class="pp-err" id="ocErr"></p><div class="pp-row"><button class="pp-btn pri" id="ocSend" type="button" onclick="sendOC()">Отправить заказ</button><button class="pp-btn lt" style="width:auto" type="button" onclick="closeOC()">Отмена</button></div>`;$('oc').classList.add('on');setTimeout(()=>$('ocName').focus(),50)}
 function closeOC(){$('oc').classList.remove('on')}
 async function sendOC(){const name=$('ocName').value.trim(),phone=$('ocPhone').value.trim(),err=$('ocErr');
  if(!name){err.textContent='Укажите имя';return}
@@ -111,7 +126,7 @@ async function sendOC(){const name=$('ocName').value.trim(),phone=$('ocPhone').v
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closeOC()}});
 (async()=>{const box=$('product');try{
  const id=+new URL(location).searchParams.get('id');if(!id)throw 0;
- const [p,cats]=await Promise.all([API.get('/api/products/'+id),API.get('/api/categories').catch(()=>[])]);P=p;
+ const [p,cats]=await Promise.all([API.get('/api/products/'+id),API.get('/api/categories').catch(()=>[])]);P=p;TIERS=tiersOf(p);
  document.title=p.name+' — BOYOU';const md=$('metaDesc');if(md)md.content=(p.short||p.description||p.name).slice(0,160);
  IMGS=(p.images&&p.images.length?p.images:(p.image?[p.image]:[]));
  const stock=Number(p.stock)||0;const inStock=stock>0;MAXQ=inStock?Math.min(stock,10000):10000;
@@ -120,7 +135,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closeOC()
  const disc=p.oldPrice&&p.oldPrice>p.price?Math.round((1-p.price/p.oldPrice)*100):0;
  const badges=(p.badge==='hit'?'<span class="pp-b hit">Лидер продаж</span>':p.badge==='new'?'<span class="pp-b new">Новинка</span>':'')+(disc?`<span class="pp-b sale">−${disc}%</span>`:'');
  const thumbs=IMGS.length>1?`<div class="pp-th">${IMGS.map((s,i)=>`<button type="button" class="${i?'':'on'}" onclick="pick(${i})" aria-label="Фото ${i+1}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>`:'';
- const buyHtml=inStock?`<div class="pp-price"><b>${money(p.price)}</b>${disc?`<s>${money(p.oldPrice)}</s><em>−${disc}%</em>`:''}</div><div class="pp-sum" id="sum"></div>
+ const rng=TIERS.length?[{f:1,t:TIERS[0].min-1,pr:p.price}].concat(TIERS.map((t,i)=>({f:t.min,t:TIERS[i+1]?TIERS[i+1].min-1:0,pr:t.price}))):[];
+ const tiersHtml=rng.length?`<div class="pp-tiers"><h4>Цена за штуку в зависимости от количества</h4>${rng.map((r,i)=>`<div class="t${i?'':' on'}" data-i="${i}"><span>${r.t?(r.f===r.t?r.f+' шт.':r.f+'–'+r.t+' шт.'):'от '+r.f+' шт.'}</span><b>${money(r.pr)}</b></div>`).join('')}</div>`:'';
+ const trustHtml=`<div class="pp-trust"><div class="pp-tr">${ic('ok')}<div><b>Оригинал</b><span>Официальный представитель</span></div></div><div class="pp-tr">${ic('box')}<div><b>Склад в России</b><span>Отгрузка из наличия</span></div></div><div class="pp-tr">${ic('truck')}<div><b>Доставка по РФ</b><span>Или самовывоз</span></div></div><div class="pp-tr">${ic('man')}<div><b>Личный менеджер</b><span>Поможет с выбором</span></div></div></div>`;
+ const buyHtml=inStock?`<div class="pp-price"><b id="price">${money(p.price)}</b>${disc?`<s>${money(p.oldPrice)}</s><em>−${disc}%</em>`:''}<em class="pp-vol" id="vol"></em></div><div class="pp-sum" id="sum"></div>${tiersHtml}
   <div class="pp-row"><div class="pp-qty"><button type="button" onclick="qtyStep(-1)" aria-label="Меньше">−</button><input id="qty" type="number" min="1" max="${MAXQ}" value="1" inputmode="numeric" onchange="setQty(this.value)"><button type="button" onclick="qtyStep(1)" aria-label="Больше">+</button></div><button class="pp-btn pri" type="button" onclick="buy()">В корзину</button></div>
   <button class="pp-btn lt" type="button" onclick="openOC()">Купить в 1 клик</button>
   <p class="pp-note">После заказа менеджер свяжется с вами, подтвердит наличие и согласует доставку.</p>`
@@ -131,9 +149,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closeOC()
   <div class="pp-info"><h1>${esc(p.name)}</h1>
    <div class="pp-meta">${p.sku?`<span>Артикул: <b style="color:#141A22">${esc(p.sku)}</b></span>`:''}<span class="pp-av"><i style="background:${a.c}"></i>${esc(a.t)}</span></div>
    ${p.short?`<p class="pp-short">${esc(p.short)}</p>`:''}
-   ${rows.length?`<div class="pp-specs">${rows.slice(0,6).map(x=>`<div class="pp-sp"><span>${esc(x[0])}</span><u></u><b>${esc(x[1])}</b></div>`).join('')}</div>${rows.length>6||p.description?'<button class="pp-more" type="button" onclick="showSpecs()">Все характеристики</button>':''}`:''}
-   <div class="pp-trust"><div class="pp-tr">${ic('ok')}<div><b>Оригинал</b><span>Официальный представитель</span></div></div><div class="pp-tr">${ic('box')}<div><b>Склад в России</b><span>Отгрузка из наличия</span></div></div><div class="pp-tr">${ic('truck')}<div><b>Доставка по РФ</b><span>Или самовывоз</span></div></div><div class="pp-tr">${ic('man')}<div><b>Личный менеджер</b><span>Поможет с выбором</span></div></div></div></div>
-  <aside class="pp-buy"><div class="pp-meta" style="margin-bottom:14px"><span class="pp-av"><i style="background:${a.c}"></i>${esc(a.t)}${inStock?` · ${stock} шт.`:''}</span></div>${buyHtml}<div class="pp-help">Нужна консультация по подбору? <a href="/page-contacts.html">Свяжитесь с нами</a></div></aside>
+   ${rows.length?`<div class="pp-specs">${rows.slice(0,6).map(x=>`<div class="pp-sp"><span>${esc(x[0])}</span><u></u><b>${esc(x[1])}</b></div>`).join('')}</div>${rows.length>6||p.description?'<button class="pp-more" type="button" onclick="showSpecs()">Все характеристики</button>':''}`:''}</div>
+  <aside class="pp-buy"><div class="pp-meta" style="margin-bottom:14px"><span class="pp-av"><i style="background:${a.c}"></i>${esc(a.t)}${inStock?` · ${stock} шт.`:''}</span></div>${buyHtml}${trustHtml}<div class="pp-help">Нужна консультация по подбору? <a href="/page-contacts.html">Свяжитесь с нами</a></div></aside>
  </div>
  <section class="pp-tabs" id="tabs"><div class="pp-tabbar"><button type="button" class="on" data-t="desc" onclick="tab('desc')">Описание</button><button type="button" data-t="specs" onclick="tab('specs')">Характеристики</button><button type="button" data-t="ship" onclick="tab('ship')">Доставка и оплата</button></div>
   <div class="pp-pane on" id="pane-desc">${p.description?`<p style="white-space:pre-line;margin:0">${esc(p.description)}</p>`:'<p style="margin:0;color:#6B7280">Описание скоро появится. По вопросам свяжитесь с менеджером.</p>'}</div>
@@ -141,7 +158,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closeOC()
   <div class="pp-pane" id="pane-ship"><h3>Доставка</h3><p style="margin:0 0 14px">Отправляем заказы по России службой доставки. Также возможен самовывоз — детали уточняйте у менеджера. Срок и стоимость зависят от региона и объёма заказа, менеджер рассчитает их после оформления.</p><h3>Как заказать</h3><p style="margin:0">Добавьте товар в корзину или нажмите «Купить в 1 клик», оставьте контакты — менеджер свяжется с вами, подтвердит заказ и согласует оплату и доставку.</p></div>
  </section>
  <section class="pp-rel" id="rel" style="display:none"><h2>Похожие товары</h2><div class="pp-relgrid" id="relgrid"></div></section>
- ${inStock?`<div class="pp-bar"><div><b>${money(p.price)}</b><small>${esc(a.t)}</small></div><button class="pp-btn pri" type="button" onclick="buy()">В корзину</button></div>`:''}`;
+ ${inStock?`<div class="pp-bar"><div><b id="barPrice">${money(p.price)}</b><small>${esc(a.t)}</small></div><button class="pp-btn pri" type="button" onclick="buy()">В корзину</button></div>`:''}`;
  // swipe
  const mi=document.querySelector('.pp-main');if(mi&&IMGS.length>1){let x0=null;mi.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});mi.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)pick(CUR+(dx<0?1:-1));x0=null})}
  // JSON-LD
