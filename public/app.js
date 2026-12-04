@@ -15,7 +15,7 @@ function notify(msg){const t=document.getElementById('toast');if(!t)return;t.tex
 function toggleFav(id,btn){id=Number(id);const l=favs(),i=l.indexOf(id);if(i<0)l.push(id);else l.splice(i,1);localStorage.setItem('boyoufav',JSON.stringify(l));if(btn)btn.classList.toggle('on',i<0);updateCounts();notify(i<0?'Добавлено в избранное':'Удалено из избранного');if(window.onListChange)window.onListChange()}
 function toggleCmp(id,btn){id=Number(id);const l=cmps(),i=l.indexOf(id);if(i<0){if(l.length>=4){notify('В сравнении может быть не больше 4 товаров');return}l.push(id)}else l.splice(i,1);localStorage.setItem('boyoucmp',JSON.stringify(l));if(btn)btn.classList.toggle('on',i<0);updateCounts();notify(i<0?'Добавлено к сравнению':'Убрано из сравнения');if(window.onListChange)window.onListChange()}
 function add(p){const c=cart();const f=c.find(i=>i.id===p.id);if(f)f.qty++;else c.push({id:p.id,qty:1});setCart(c);notify('Добавлено в корзину')}
-const ICO={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',cmp:'<path d="M5 20V10M10 20V4M15 20V13M20 20V8"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',wa:'<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z"/>',tg:'<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/><path d="M9 13l12-9"/>'};
+const ICO={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',cmp:'<path d="M5 20V10M10 20V4M15 20V13M20 20V8"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',wa:'<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z"/>',tg:'<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/><path d="M9 13l12-9"/>',max:'<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M8 15V9l4 4 4-4v6"/>'};
 const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 
 (function(){const s=document.createElement('style');s.textContent=`
@@ -96,7 +96,7 @@ body.dr-open{overflow:hidden}body.dr-open .dr{transform:none;visibility:visible}
 .fab a{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 8px 20px -6px rgba(20,26,34,.5);transition:transform .15s}
 .fab a:hover{transform:translateY(-2px)}.fab a:active{transform:scale(.94)}
 .fab a .ic{width:22px;height:22px;stroke:#fff}
-.fab .f-phone{background:var(--accent)}.fab .f-wa{background:#25D366}.fab .f-tg{background:#229ED9}
+.fab .f-phone{background:var(--accent)}.fab .f-wa{background:#25D366}.fab .f-tg{background:#229ED9}.fab .f-max{background:linear-gradient(135deg,#3FA9F5,#7B4DF0)}
 body:has(.pp-bar) .fab{bottom:86px}
 @media(min-width:801px){.fab{right:22px;bottom:22px}.fab a{width:50px;height:50px}}
 `;document.head.appendChild(s)})();
@@ -152,7 +152,7 @@ let FAB_DATA=null;
 function drawFab(){const d=FAB_DATA||{};
  const site=phonesOf(SETTINGS.header.phone||SETTINGS.footer.phone)[0];
  const ph=d.phone===null?'':(d.phone||(site?telUrl(site):''));
- const items=[ph?{c:'f-phone',h:ph,i:'phone',t:'Позвонить'}:null,d.whatsapp?{c:'f-wa',h:d.whatsapp,i:'wa',t:'Написать в WhatsApp',x:1}:null,d.telegram?{c:'f-tg',h:d.telegram,i:'tg',t:'Написать в Telegram',x:1}:null].filter(Boolean);
+ const items=[ph?{c:'f-phone',h:ph,i:'phone',t:'Позвонить'}:null,d.whatsapp?{c:'f-wa',h:d.whatsapp,i:'wa',t:'Написать в WhatsApp',x:1}:null,d.telegram?{c:'f-tg',h:d.telegram,i:'tg',t:'Написать в Telegram',x:1}:null,d.max?{c:'f-max',h:d.max,i:'max',t:'Написать в MAX',x:1}:null].filter(Boolean);
  let el=document.getElementById('fab');
  if(!items.length){if(el)el.remove();return}
  if(!el){el=document.createElement('div');el.id='fab';el.className='fab';document.body.appendChild(el)}
