@@ -7,8 +7,8 @@
 <label style="display:block;font-weight:700;font-size:14px">Комментарий<textarea id="cComment" rows="3" style="width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;margin:7px 0 16px;font:inherit"></textarea></label>
 <button class="btn btn-primary" id="sendBtn" style="width:100%" onclick="submitOrder()">Оформить заказ</button>
 <p id="cErr" style="color:#DC2626;font-weight:700;margin:12px 0 0"></p></div></div></main>
-<script src="/app.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
-(async()=>{try{const c=cart();const products=await API.get('/api/products');let total=0,n=0;c.forEach(i=>{const p=products.find(x=>x.id===i.id);if(p){total+=p.price*i.qty;n+=i.qty}});
+<script src="/app.js"></script><script src="/pricing.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
+(async()=>{try{const c=cart();const products=await API.get('/api/products');let total=0,n=0;c.forEach(i=>{const p=products.find(x=>x.id===i.id);if(p){total+=tierPrice(p,i.qty)*i.qty;n+=i.qty}});
 document.getElementById('summary').innerHTML=n?`Товаров в заказе: <b>${n}</b> · Итого: <b>${money(total)}</b>`:'Корзина пуста. <a href="/catalog.html" style="color:#FF6A00;font-weight:700">Перейти в каталог</a>'}catch(e){}setCart(cart())})();
 async function submitOrder(){const err=document.getElementById('cErr'),btn=document.getElementById('sendBtn');err.textContent='';
 const name=document.getElementById('cName').value.trim(),phone=document.getElementById('cPhone').value.trim(),address=document.getElementById('cAddress').value.trim(),comment=document.getElementById('cComment').value.trim();
