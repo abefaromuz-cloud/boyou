@@ -80,6 +80,18 @@ footer .footer-bottom{border-top:1px solid #E1E5EA!important}
 @media(max-width:1000px){.two{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
 .cmp-wrap{overflow-x:auto;background:#fff;border:1px solid #E5E7EB;border-radius:14px}.cmp{border-collapse:collapse;width:100%;min-width:560px}.cmp th,.cmp td{padding:14px 16px;border-bottom:1px solid #EEF0F3;text-align:left;vertical-align:top;font-size:14px}.cmp th{width:150px;color:#6B7280;font-weight:600;background:#FAFBFC}.cmp td img{width:120px;height:120px;object-fit:cover;border-radius:10px;margin-bottom:8px}.cmp .x{background:none;border:0;color:#9CA3AF;cursor:pointer;font-size:13px;padding:0;margin-top:6px}.cmp .x:hover{color:#E11D2E}.cmp td a.nm{font-weight:800;display:block}
 .empty-box{background:#fff;border:1px dashed #D1D5DB;border-radius:16px;padding:48px 20px;text-align:center;color:#6B7280}.empty-box h3{color:var(--ink);margin:0 0 8px}
+.hd-burger{display:none;width:44px;height:44px;border:0;border-radius:10px;background:#F3F4F6;color:var(--ink);cursor:pointer;place-items:center;padding:0;flex:none}.hd-burger .ic{width:24px;height:24px}
+.dr-ov{position:fixed;inset:0;background:rgba(10,15,20,.55);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;z-index:998}
+.dr{position:fixed;top:0;bottom:0;left:0;width:min(86vw,340px);background:#fff;z-index:999;transform:translateX(-100%);visibility:hidden;transition:transform .28s,visibility .28s;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(0,0,0,.25)}
+body.dr-open{overflow:hidden}body.dr-open .dr{transform:none;visibility:visible}body.dr-open .dr-ov{opacity:1;visibility:visible}
+.dr-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #EEF0F3}.dr-head .logo{font-size:20px}
+.dr-x{width:40px;height:40px;border:0;border-radius:10px;background:#F3F4F6;font-size:26px;line-height:1;cursor:pointer;color:var(--ink)}
+.dr-body{overflow-y:auto;flex:1;padding:6px 0 24px;-webkit-overflow-scrolling:touch}
+.dr-body h5{margin:16px 20px 6px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#9CA3AF}
+.dr-body a{display:flex;align-items:center;gap:12px;padding:12px 20px;font-weight:600;color:#1F2937}.dr-body a:hover,.dr-body a:active{background:#FFF4EA;color:var(--accent)}.dr-body a.cur{color:var(--accent)}
+.dr-body a i{font-style:normal;width:24px;text-align:center}.dr-body a em{margin-left:auto;font-style:normal;font-size:12px;color:#9CA3AF}
+.dr-body .dr-ph{font-weight:800}
+@media(max-width:800px){.hd-burger{display:grid}.hd-nav{display:none}}
 `;document.head.appendChild(s)})();
 
 function avail(p){const s=Number(p.stock)||0,min=Number(p.minStock);if(s<=0)return{t:'Нет в наличии — под заказ',c:'#9CA3AF'};if(s<(isNaN(min)?5:Math.max(min,1)))return{t:'Мало',c:'#F59E0B'};if(s<100)return{t:'Много',c:'#16A34A'};return{t:'Очень много',c:'#16A34A'}}
@@ -110,10 +122,16 @@ function renderHeader(s){const h=s.header,f=s.footer;
  const tools=`<div class="hd-tools"><a class="hd-tool" href="/favorites.html" aria-label="Избранное">${svg('heart')}<span class="t">Избранное</span><span class="cart-count" id="favCount" style="display:none">0</span></a><a class="hd-tool" href="/compare.html" aria-label="Сравнение">${svg('cmp')}<span class="t">Сравнение</span><span class="cart-count" id="cmpCount" style="display:none">0</span></a>${h.showCart!==false?`<a class="hd-tool" href="/cart.html" aria-label="Корзина">${svg('bag')}<span class="t">Корзина</span><span class="cart-count" id="cartCount" style="display:none">0</span></a>`:''}</div>`;
  const here=location.pathname;
  const links=topMenu(h.menu).map(l=>`<a href="${esc(safeUrl(l.url))}"${pathOf(l.url).split('?')[0]===here?' class="cur"':''}>${esc(l.label)}</a>`).join('');
- return notice+top+`<div class="hd-main"><div class="container hd-main-in"><a class="logo" href="/">${logo}${esc(h.logoText)}</a>${search}<div class="hd-actions">${phoneBlock}${tools}</div></div></div><div class="hd-nav"><div class="container hd-nav-in"><div class="hd-cat" id="hdCat"><button class="hd-cat-btn" type="button" onclick="toggleCats(event)">${svg('menu')}<span>Каталог товаров</span><i>▼</i></button><div class="hd-cat-menu" id="hdCats"></div></div><nav class="hd-links">${links}</nav></div></div>`}
+ const drPhones=phones.map(p=>`<a class="dr-ph" href="${esc(telUrl(p))}">${esc(p)}</a>`).join('')+(f.email?`<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`:'');
+ const burger=`<button class="hd-burger" type="button" aria-label="Открыть меню" onclick="toggleDrawer(true)">${svg('menu')}</button>`;
+ const drawer=`<div class="dr-ov" onclick="toggleDrawer(false)"></div><aside class="dr" id="drawer" aria-hidden="true"><div class="dr-head"><a class="logo" href="/">${logo}${esc(h.logoText)}</a><button class="dr-x" type="button" aria-label="Закрыть меню" onclick="toggleDrawer(false)">×</button></div><div class="dr-body"><h5>Каталог товаров</h5><div id="drCats"></div>${links?`<h5>Меню</h5>${links}`:''}${drPhones?`<h5>Контакты</h5>${drPhones}`:''}</div></aside>`;
+ return notice+top+`<div class="hd-main"><div class="container hd-main-in">${burger}<a class="logo" href="/">${logo}${esc(h.logoText)}</a>${search}<div class="hd-actions">${phoneBlock}${tools}</div></div></div><div class="hd-nav"><div class="container hd-nav-in"><div class="hd-cat" id="hdCat"><button class="hd-cat-btn" type="button" onclick="toggleCats(event)">${svg('menu')}<span>Каталог товаров</span><i>▼</i></button><div class="hd-cat-menu" id="hdCats"></div></div><nav class="hd-links">${links}</nav></div></div>`+drawer}
 
 function togglePhone(e){e.stopPropagation();document.getElementById('hdPhone').classList.toggle('open')}
 function toggleCats(e){e.stopPropagation();document.getElementById('hdCat').classList.toggle('open')}
+function toggleDrawer(o){document.body.classList.toggle('dr-open',!!o);const d=document.getElementById('drawer');if(d)d.setAttribute('aria-hidden',o?'false':'true')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleDrawer(false)});
+window.addEventListener('resize',()=>{if(window.innerWidth>800)toggleDrawer(false)});
 document.addEventListener('click',e=>{const c=document.getElementById('hdCat');if(c&&!c.contains(e.target))c.classList.remove('open');const p=document.getElementById('hdPhone');if(p&&!p.contains(e.target))p.classList.remove('open')});
 let HD_CATS_HTML=null;
 async function loadHdCats(){const el=document.getElementById('hdCats');if(!el)return;
@@ -121,7 +139,7 @@ async function loadHdCats(){const el=document.getElementById('hdCats');if(!el)re
   const cnt={};prods.forEach(p=>{cnt[p.categoryId]=(cnt[p.categoryId]||0)+1});
   let list=cats.filter(c=>cnt[c.id]);if(!list.length)list=cats;
   HD_CATS_HTML=`<a href="/catalog.html"><i>📋</i>Все товары</a>`+list.map(c=>`<a href="/catalog.html?category=${esc(c.id)}"><i>${esc(c.icon||'•')}</i>${esc(c.name)}${cnt[c.id]?`<em>${cnt[c.id]}</em>`:''}</a>`).join('')}catch(e){HD_CATS_HTML='<a href="/catalog.html"><i>📋</i>Все товары</a>'}}
- el.innerHTML=HD_CATS_HTML}
+ el.innerHTML=HD_CATS_HTML;const dc=document.getElementById('drCats');if(dc)dc.innerHTML=HD_CATS_HTML}
 
 function renderFooter(s){const f=s.footer,h=s.header;
  const logo=h.logoImage?`<img src="${esc(h.logoImage)}" alt="" style="height:36px;width:auto">`:`<span>${esc(h.logoLetter)}</span>`;
