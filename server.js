@@ -29,6 +29,7 @@ function cleanSettings(b,cur){
 }
 function cleanUrl(u){u=str(u,300).trim();return /^(\/(?!\/)|https?:\/\/|tel:|mailto:|#)/i.test(u)?u:''}
 function cleanCtas(a){return Array.isArray(a)?a.slice(0,10).map(c=>({label:str(c&&c.label,40).trim(),url:cleanUrl(c&&c.url),style:c&&c.style==='light'?'light':'primary'})).filter(c=>c.label&&c.url).slice(0,3):[]}
+function byOrder(a,b){return (a.order||a.id)-(b.order||b.id)}
 function cleanSpecs(a){return Array.isArray(a)?a.slice(0,40).map(r=>[str(r&&r[0],80),str(r&&r[1],200)]).filter(r=>r[0]&&r[1]):[]}
 function resolveImages(arr){
   if(!Array.isArray(arr))return null;
@@ -138,7 +139,7 @@ if(p==='/api/categories'&&m==='GET')return json(res,200,db.categories);
 if(p==='/api/banners'&&m==='GET')return json(res,200,db.banners.filter(x=>x.active).sort((a,b)=>a.order-b.order));
 if(p==='/api/pages'&&m==='GET')return json(res,200,pageList(db).filter(x=>x.published).map(x=>({slug:x.slug,title:x.title})));
 if(/^\/api\/pages\/[a-z0-9-]+$/.test(p)&&m==='GET'){const x=getPage(db,p.split('/')[3]);return x&&x.published?json(res,200,{slug:x.slug,title:x.title,subtitle:x.subtitle,body:x.body,seoTitle:x.seoTitle,seoDescription:x.seoDescription}):json(res,404,{error:'not found'})}
-if(p==='/api/promo-cards'&&m==='GET')return json(res,200,db.promoCards.filter(x=>x.active));
+if(p==='/api/promo-cards'&&m==='GET')return json(res,200,db.promoCards.filter(x=>x.active).sort(byOrder));
 
 if(p==='/api/orders'&&m==='POST'){const b=await body(req);
   if(!Array.isArray(b.items)||!b.items.length||!str(b.customer&&b.customer.name).trim()||!str(b.customer&&b.customer.phone).trim())return json(res,400,{error:'Заполните имя, телефон и добавьте товары в корзину'});
@@ -195,8 +196,10 @@ if(p==='/api/admin/banners'&&m==='GET')return json(res,200,db.banners);
 if(p==='/api/admin/banners'&&m==='POST'){const b=await body(req);const img=store.saveImage(b.imageDataUrl,'banner');const id=nextId(db.banners);const x={id,title:b.title||'',lead:b.lead||'',image:img,active:b.active!==false,order:+b.order||id};if(Array.isArray(b.ctas))x.ctas=cleanCtas(b.ctas);db.banners.push(x);store.write(db);return json(res,201,x)}
 if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.banners.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,lead:b.lead??x.lead,active:b.active??x.active,order:b.order!==undefined?+b.order:x.order});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'banner');if(i)x.image=i}if(Array.isArray(b.ctas))x.ctas=cleanCtas(b.ctas);store.write(db);return json(res,200,x)}
 if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];db.banners=db.banners.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
-if(p==='/api/admin/promo-cards'&&m==='GET')return json(res,200,db.promoCards);
-if(/^\/api\/admin\/promo-cards\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.promoCards.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,text:b.text??x.text,buttonText:b.buttonText??x.buttonText,buttonUrl:b.buttonUrl??x.buttonUrl,active:b.active??x.active});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'promo');if(i)x.image=i}store.write(db);return json(res,200,x)}
+if(p==='/api/admin/promo-cards'&&m==='GET')return json(res,200,db.promoCards.slice().sort(byOrder));
+if(p==='/api/admin/promo-cards'&&m==='POST'){const b=await body(req);const id=nextId(db.promoCards);const x={id,title:str(b.title,80)||'Новая карточка',text:str(b.text,160),buttonText:str(b.buttonText,40)||'Подробнее',buttonUrl:cleanUrl(b.buttonUrl)||'/catalog.html',image:'',active:b.active!==false,order:+b.order||id};if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'promo');if(i)x.image=i}db.promoCards.push(x);store.write(db);return json(res,201,x)}
+if(/^\/api\/admin\/promo-cards\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];db.promoCards=db.promoCards.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
+if(/^\/api\/admin\/promo-cards\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.promoCards.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,text:b.text??x.text,buttonText:b.buttonText??x.buttonText,buttonUrl:b.buttonUrl!==undefined?(cleanUrl(b.buttonUrl)||x.buttonUrl):x.buttonUrl,order:b.order!==undefined?(+b.order||x.order||x.id):(x.order||x.id),active:b.active??x.active});if(b.removeImage)x.image='';if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'promo');if(i)x.image=i}store.write(db);return json(res,200,x)}
 if(p==='/api/admin/stats'&&m==='GET')return json(res,200,buildStats(db));
 if(p==='/api/admin/badges'&&m==='GET'){const low=db.products.filter(x=>x.active!==false).filter(x=>{const s=Number(x.stock)||0;return s<=(Number(x.minStock)||0)}).length;return json(res,200,{newOrders:db.orders.filter(o=>o.status==='new').length,low})}
 if(p==='/api/admin/upload-image'&&m==='POST'){const b=await body(req);const u2=store.saveImage(b.imageDataUrl,'page');return u2?json(res,200,{url:u2}):json(res,400,{error:'Не удалось сохранить картинку'})}
