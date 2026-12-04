@@ -1,16 +1,152 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Товар — BOYOU</title><link rel="stylesheet" href="/styles.css"></head><body><div id="app"></div><main class="section"><div class="container" id="product"></div></main><script src="/app.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
-function setMain(src,el){document.getElementById('mainImg').src=src;document.querySelectorAll('.thumb').forEach(t=>t.style.borderColor='#E5E7EB');el.style.borderColor='#FF6A00'}
-(async()=>{const box=document.getElementById('product');try{const id=+new URL(location).searchParams.get('id');const p=await API.get('/api/products/'+id);document.title=p.name+' — BOYOU';
-const imgs=(p.images&&p.images.length?p.images:(p.image?[p.image]:[]));
-const rows=[['Бренд','BOYOU'],['Артикул',p.sku],['Цвет',p.color],['Объём',p.volume],['Вес',p.weight],['В упаковке',p.pack]].concat(p.specs||[]).filter(x=>x[1]);
-const a=avail(p);const badge=p.badge==='hit'?'<span class="pc-badge hit" style="position:static;display:inline-block;margin-bottom:10px">Лидер продаж</span>':p.badge==='new'?'<span class="pc-badge new" style="position:static;display:inline-block;margin-bottom:10px">Новинка</span>':'';
-box.innerHTML=`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px" class="pgrid">
-<div><div class="media" style="aspect-ratio:1;border-radius:18px;overflow:hidden;border:1px solid #E5E7EB">${imgs.length?`<img id="mainImg" src="${esc(imgs[0])}" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:contain;background:#fff">`:`<div class="pc-ph">${esc(p.sku||'BOYOU')}</div>`}</div>
-${imgs.length>1?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${imgs.map((s,i)=>`<img class="thumb" src="${esc(s)}" onclick="setMain(this.src,this)" style="width:76px;height:76px;object-fit:cover;border-radius:12px;border:2px solid ${i===0?'#FF6A00':'#E5E7EB'};cursor:pointer;background:#fff">`).join('')}</div>`:''}</div>
-<div>${badge}<div><span class="sku">Арт. ${esc(p.sku||'')}</span></div><h1 style="margin:6px 0 8px;font-size:clamp(24px,3.2vw,34px);line-height:1.2">${esc(p.name)}</h1><p style="font-size:16px;color:#4B5563;margin:0 0 18px">${esc(p.short||'')}</p>
-<div style="display:flex;gap:12px;align-items:baseline;margin:0 0 8px"><span class="price" style="font-size:32px">${money(p.price)}</span>${p.oldPrice?`<span class="old" style="font-size:16px">${money(p.oldPrice)}</span>`:''}</div>
-<p class="pc-av" style="margin:0 0 20px;font-size:15px"><i style="background:${a.c}"></i>${esc(a.t)}${Number(p.stock)>0?' · на складе: '+Number(p.stock)+' шт.':''}</p>
-<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" onclick="add({id:${p.id}})">В корзину</button><a class="btn btn-light" href="/cart.html">Перейти в корзину</a></div>
-${p.description?`<h3 style="margin:30px 0 10px">Описание</h3><p style="white-space:pre-line;color:#374151">${esc(p.description)}</p>`:''}
-${rows.length?`<h3 style="margin:26px 0 10px">Характеристики</h3><div>${rows.map(x=>`<div style="display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #E5E7EB;padding:10px 0"><span style="color:#6B7280">${esc(x[0])}</span><b style="text-align:right">${esc(x[1])}</b></div>`).join('')}</div>`:''}</div></div>
-<style>@media(max-width:800px){.pgrid{grid-template-columns:1fr!important}}</style>`}catch(e){box.innerHTML='<p>Товар не найден. <a href="/catalog.html" style="color:#FF6A00;font-weight:700">Вернуться в каталог</a></p>'}setCart(cart())})();</script></body></html>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Товар — BOYOU</title><meta name="description" id="metaDesc" content="Товар BOYOU — официальный представитель в России"><link rel="stylesheet" href="/styles.css">
+<style>
+.pp{padding:18px 0 90px;--ac:var(--accent,#FF6A00)}
+.pp *{box-sizing:border-box}
+.pp-bc{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:13px;color:#6B7280;margin:0 0 14px}
+.pp-bc a{color:#6B7280}.pp-bc a:hover{color:var(--ac)}.pp-bc i{font-style:normal;opacity:.5}
+.pp-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 340px;gap:28px;align-items:start}
+.pp-gal{display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px}
+.pp-th{display:flex;flex-direction:column;gap:10px;max-height:520px;overflow:auto;scrollbar-width:none}.pp-th::-webkit-scrollbar{display:none}
+.pp-th button{flex:none;width:78px;height:78px;border-radius:12px;border:2px solid #E5E7EB;background:#fff;padding:0;overflow:hidden;cursor:pointer;transition:border-color .2s}
+.pp-th button.on,.pp-th button:hover{border-color:var(--ac)}
+.pp-th img{width:100%;height:100%;object-fit:cover;display:block}
+.pp-main{position:relative;aspect-ratio:1;border:1px solid #E5E7EB;border-radius:20px;background:#fff;overflow:hidden;cursor:zoom-in}
+.pp-main img{width:100%;height:100%;object-fit:contain;display:block}
+.pp-ph{width:100%;height:100%;display:grid;place-items:center;font-size:28px;font-weight:900;color:#CBD2DC}
+.pp-badges{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;z-index:2}
+.pp-b{font-size:12px;font-weight:800;padding:5px 10px;border-radius:99px;color:#fff;background:#141A22}
+.pp-b.hit{background:var(--ac)}.pp-b.new{background:#16A34A}.pp-b.sale{background:#DC2626}
+.pp-arr{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:20px;cursor:pointer;z-index:2}
+.pp-arr.l{left:10px}.pp-arr.r{right:10px}
+.pp-info h1{margin:4px 0 10px;font-size:clamp(23px,2.6vw,32px);line-height:1.2;letter-spacing:-.6px}
+.pp-meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:#6B7280;font-size:14px;margin-bottom:12px}
+.pp-av{display:inline-flex;align-items:center;gap:7px;font-weight:700;color:#141A22}.pp-av i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pp-short{color:#4B5563;font-size:15.5px;line-height:1.5;margin:0 0 16px}
+.pp-specs{margin:0 0 6px}
+.pp-sp{display:flex;align-items:baseline;gap:8px;padding:7px 0;font-size:14.5px}
+.pp-sp span{color:#6B7280}.pp-sp u{flex:1;border-bottom:1px dotted #CBD2DC;text-decoration:none;transform:translateY(-3px);min-width:12px}.pp-sp b{text-align:right;max-width:55%}
+.pp-more{background:none;border:0;padding:0;color:var(--ac);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.pp-trust{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.pp-tr{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #E8EBF0;border-radius:14px;background:#fff;font-size:13px;line-height:1.3}
+.pp-tr b{display:block;font-size:13.5px}.pp-tr span{color:#6B7280}
+.pp-tr svg{flex:none;width:26px;height:26px;color:var(--ac);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pp-buy{position:sticky;top:16px;border:1px solid #E8EBF0;border-radius:20px;padding:22px;background:#fff;box-shadow:0 18px 40px -26px rgba(20,26,34,.35)}
+.pp-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pp-price b{font-size:34px;letter-spacing:-1px;line-height:1}
+.pp-price s{color:#9CA3AF;font-size:16px}
+.pp-price em{font-style:normal;font-size:12.5px;font-weight:800;color:#fff;background:#DC2626;border-radius:8px;padding:3px 7px}
+.pp-sum{font-size:13.5px;color:#6B7280;margin:8px 0 14px;min-height:20px}
+.pp-qty{display:flex;align-items:center;border:1px solid #D9DEE6;border-radius:12px;overflow:hidden;height:50px;flex:none}
+.pp-qty button{width:42px;height:100%;border:0;background:#F3F5F8;font-size:20px;cursor:pointer;color:#141A22}.pp-qty button:hover{background:#E8ECF1}
+.pp-qty input{width:56px;height:100%;border:0;text-align:center;font-size:16px;font-weight:800;font-family:inherit;-moz-appearance:textfield;outline:none}
+.pp-qty input::-webkit-outer-spin-button,.pp-qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pp-row{display:flex;gap:10px;margin-bottom:10px}
+.pp-btn{height:50px;border-radius:12px;border:0;font-weight:800;font-size:15.5px;cursor:pointer;font-family:inherit;transition:.2s;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.pp-btn.pri{background:var(--ac);color:#fff;flex:1;box-shadow:0 10px 22px -10px rgba(255,106,0,.7)}.pp-btn.pri:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.pp-btn.lt{background:#fff;color:#141A22;border:1.5px solid #141A22;width:100%}.pp-btn.lt:hover{background:#141A22;color:#fff}
+.pp-btn[disabled]{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.pp-note{font-size:12.5px;color:#6B7280;margin:12px 0 0;line-height:1.45}
+.pp-help{margin-top:16px;padding-top:16px;border-top:1px solid #EEF0F3;font-size:13.5px;color:#4B5563;line-height:1.5}
+.pp-help a{color:var(--ac);font-weight:800}
+.pp-tabs{margin-top:42px}
+.pp-tabbar{display:flex;gap:6px;border-bottom:1px solid #E5E7EB;overflow-x:auto;scrollbar-width:none}.pp-tabbar::-webkit-scrollbar{display:none}
+.pp-tabbar button{flex:none;padding:14px 20px;border:0;background:none;font-size:15.5px;font-weight:800;color:#6B7280;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;font-family:inherit}
+.pp-tabbar button.on{color:#141A22;border-color:var(--ac)}
+.pp-pane{display:none;padding:24px 0;max-width:900px;line-height:1.65;color:#374151;font-size:15.5px}.pp-pane.on{display:block}
+.pp-pane h3{margin:0 0 10px;color:#141A22}
+.pp-tbl{width:100%;border-collapse:collapse}.pp-tbl td{padding:11px 0;border-bottom:1px solid #EEF0F3;font-size:15px}.pp-tbl td:first-child{color:#6B7280;width:42%}.pp-tbl td:last-child{font-weight:700}
+.pp-rel{margin-top:30px}.pp-rel h2{margin:0 0 18px;font-size:clamp(22px,2.4vw,28px);letter-spacing:-.6px}
+.pp-relgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.pp-bar{display:none}
+.pp-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:#141A22;color:#fff;border-radius:14px;padding:13px 18px;font-size:14.5px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;z-index:300;display:flex;gap:14px;align-items:center;max-width:calc(100% - 24px)}
+.pp-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.pp-toast a{color:#FFB27A;white-space:nowrap}
+.pp-lb{position:fixed;inset:0;background:rgba(10,15,20,.88);display:none;align-items:center;justify-content:center;z-index:400;padding:20px}.pp-lb.on{display:flex}
+.pp-lb img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:12px}
+.pp-lb button{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:22px;cursor:pointer}
+.pp-modal{position:fixed;inset:0;background:rgba(10,15,20,.6);display:none;align-items:center;justify-content:center;z-index:350;padding:16px}.pp-modal.on{display:flex}
+.pp-mbox{background:#fff;border-radius:20px;padding:26px;width:100%;max-width:440px;max-height:100%;overflow:auto}
+.pp-mbox h3{margin:0 0 6px;font-size:22px}.pp-mbox p{margin:0 0 16px;color:#6B7280;font-size:14px}
+.pp-mbox label{display:block;font-weight:700;font-size:13.5px;margin-bottom:12px}
+.pp-mbox input,.pp-mbox textarea{width:100%;margin-top:6px;padding:12px;border:1px solid #D9DEE6;border-radius:10px;font:inherit;font-weight:400}
+.pp-err{color:#DC2626;font-weight:700;font-size:13.5px;min-height:18px;margin:0 0 10px!important}
+.pp-ok{text-align:center;padding:10px 0}.pp-ok b{display:block;font-size:20px;margin-bottom:8px}
+.pp-skel{height:420px;border-radius:20px;background:linear-gradient(110deg,#EEF1F5 8%,#F8F9FB 18%,#EEF1F5 33%);background-size:200% 100%;animation:ppsh 1.4s linear infinite}@keyframes ppsh{to{background-position-x:-200%}}
+@media(max-width:1150px){.pp-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pp-buy{grid-column:1/-1;position:static}.pp-relgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.pp{padding-bottom:110px}.pp-top{grid-template-columns:1fr;gap:20px}.pp-gal{grid-template-columns:1fr}.pp-th{flex-direction:row;order:2;max-height:none;overflow-x:auto}.pp-th button{width:64px;height:64px}.pp-main{border-radius:16px}.pp-trust{grid-template-columns:1fr 1fr}.pp-buy{padding:18px}.pp-price b{font-size:30px}
+ .pp-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:120;background:#fff;border-top:1px solid #E5E7EB;padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:12px;align-items:center;box-shadow:0 -10px 30px -16px rgba(20,26,34,.35)}
+ .pp-bar div{flex:none;line-height:1.15}.pp-bar b{font-size:20px;display:block}.pp-bar small{color:#6B7280;font-size:12px}.pp-bar .pp-btn{flex:1;height:48px}
+ .pp-tabbar button{padding:12px 14px;font-size:14.5px}.pp-toast{bottom:84px}.pp-relgrid{gap:10px}}
+</style></head><body><div id="app"></div><main class="pp"><div class="container" id="product"><div class="pp-skel"></div></div></main>
+<div class="pp-lb" id="lb" onclick="closeLb()"><button type="button" aria-label="Закрыть">×</button><img id="lbImg" alt="" onclick="event.stopPropagation()"></div>
+<div class="pp-modal" id="oc" onclick="if(event.target===this)closeOC()"><div class="pp-mbox" id="ocBox"></div></div>
+<div class="pp-toast" id="toast"></div>
+<script src="/app.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
+const $=id=>document.getElementById(id);
+let P=null,QTY=1,IMGS=[],CUR=0,MAXQ=10000,TOASTT=null;
+const ICONS={ok:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',truck:'<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',man:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+function toast(html){const t=$('toast');t.innerHTML=html;t.classList.add('on');clearTimeout(TOASTT);TOASTT=setTimeout(()=>t.classList.remove('on'),3800)}
+function cartQty(id){try{const c=cart();if(Array.isArray(c)){const it=c.find(x=>+x.id===+id);return it?(+it.qty||0):0}}catch(e){}return null}
+function addQty(id,n){const b=cartQty(id);try{add({id,qty:n})}catch(e){}
+ let cur=cartQty(id);if(b!==null&&cur!==null){let g=0;while(cur-b<n&&g++<500){try{add({id})}catch(e){break}const nx=cartQty(id);if(nx===null||nx===cur)break;cur=nx}}
+ try{setCart(cart())}catch(e){}}
+function setQty(v){v=Math.floor(+v)||1;v=Math.max(1,Math.min(MAXQ,v));QTY=v;const i=$('qty');if(i)i.value=v;const s=$('sum');if(s)s.textContent=QTY>1?`Итого: ${money(P.price*QTY)}`:'';}
+function qtyStep(d){setQty(QTY+d)}
+function buy(){if(!P)return;addQty(P.id,QTY);toast(`Добавлено в корзину: ${QTY} шт. <a href="/cart.html">Перейти →</a>`)}
+function pick(i){CUR=(i+IMGS.length)%IMGS.length;$('mainImg').src=IMGS[CUR];document.querySelectorAll('.pp-th button').forEach((b,k)=>b.classList.toggle('on',k===CUR))}
+function openLb(){if(!IMGS.length)return;$('lbImg').src=IMGS[CUR];$('lb').classList.add('on')}
+function closeLb(){$('lb').classList.remove('on')}
+function tab(n){document.querySelectorAll('.pp-tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));document.querySelectorAll('.pp-pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+n))}
+function showSpecs(){tab('specs');$('tabs').scrollIntoView({behavior:'smooth',block:'start'})}
+function openOC(){$('ocBox').innerHTML=`<h3>Быстрый заказ</h3><p>${esc(P.name)} — ${QTY} шт., ${money(P.price*QTY)}. Менеджер свяжется с вами и подтвердит заказ.</p><label>Ваше имя<input id="ocName" autocomplete="name"></label><label>Телефон<input id="ocPhone" type="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__"></label><label>Комментарий <span style="font-weight:400;color:#6B7280">(необязательно)</span><textarea id="ocCom" rows="2"></textarea></label><p class="pp-err" id="ocErr"></p><div class="pp-row"><button class="pp-btn pri" id="ocSend" type="button" onclick="sendOC()">Отправить заказ</button><button class="pp-btn lt" style="width:auto" type="button" onclick="closeOC()">Отмена</button></div>`;$('oc').classList.add('on');setTimeout(()=>$('ocName').focus(),50)}
+function closeOC(){$('oc').classList.remove('on')}
+async function sendOC(){const name=$('ocName').value.trim(),phone=$('ocPhone').value.trim(),err=$('ocErr');
+ if(!name){err.textContent='Укажите имя';return}
+ if(phone.replace(/\D/g,'').length<10){err.textContent='Укажите телефон полностью';return}
+ const btn=$('ocSend');btn.disabled=true;btn.textContent='Отправляем…';err.textContent='';
+ try{const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:[{id:P.id,qty:QTY}],customer:{name,phone,address:''},comment:('Быстрый заказ со страницы товара. '+$('ocCom').value).trim()})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Не удалось оформить заказ');
+  $('ocBox').innerHTML=`<div class="pp-ok"><b>Заказ №${esc(d.id)} принят</b>Менеджер свяжется с вами по телефону ${esc(phone)}.<div class="pp-row" style="margin-top:18px"><button class="pp-btn pri" type="button" onclick="closeOC()">Закрыть</button></div></div>`}
+ catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent='Отправить заказ'}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closeOC()}});
+(async()=>{const box=$('product');try{
+ const id=+new URL(location).searchParams.get('id');if(!id)throw 0;
+ const [p,cats]=await Promise.all([API.get('/api/products/'+id),API.get('/api/categories').catch(()=>[])]);P=p;
+ document.title=p.name+' — BOYOU';const md=$('metaDesc');if(md)md.content=(p.short||p.description||p.name).slice(0,160);
+ IMGS=(p.images&&p.images.length?p.images:(p.image?[p.image]:[]));
+ const stock=Number(p.stock)||0;const inStock=stock>0;MAXQ=inStock?Math.min(stock,10000):10000;
+ const a=avail(p);const cat=(Array.isArray(cats)?cats:[]).find(c=>c.id===p.categoryId);
+ const rows=[['Производитель','BOYOU'],['Артикул',p.sku],['Объём',p.volume],['Вес',p.weight],['Цвет',p.color],['В упаковке',p.pack]].concat(p.specs||[]).filter(x=>x[1]);
+ const disc=p.oldPrice&&p.oldPrice>p.price?Math.round((1-p.price/p.oldPrice)*100):0;
+ const badges=(p.badge==='hit'?'<span class="pp-b hit">Лидер продаж</span>':p.badge==='new'?'<span class="pp-b new">Новинка</span>':'')+(disc?`<span class="pp-b sale">−${disc}%</span>`:'');
+ const thumbs=IMGS.length>1?`<div class="pp-th">${IMGS.map((s,i)=>`<button type="button" class="${i?'':'on'}" onclick="pick(${i})" aria-label="Фото ${i+1}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>`:'';
+ const buyHtml=inStock?`<div class="pp-price"><b>${money(p.price)}</b>${disc?`<s>${money(p.oldPrice)}</s><em>−${disc}%</em>`:''}</div><div class="pp-sum" id="sum"></div>
+  <div class="pp-row"><div class="pp-qty"><button type="button" onclick="qtyStep(-1)" aria-label="Меньше">−</button><input id="qty" type="number" min="1" max="${MAXQ}" value="1" inputmode="numeric" onchange="setQty(this.value)"><button type="button" onclick="qtyStep(1)" aria-label="Больше">+</button></div><button class="pp-btn pri" type="button" onclick="buy()">В корзину</button></div>
+  <button class="pp-btn lt" type="button" onclick="openOC()">Купить в 1 клик</button>
+  <p class="pp-note">После заказа менеджер свяжется с вами, подтвердит наличие и согласует доставку.</p>`
+  :`<div class="pp-price"><b>${money(p.price)}</b></div><p class="pp-note" style="margin:12px 0">Сейчас товара нет в наличии. Уточните сроки поступления у менеджера.</p>`;
+ box.innerHTML=`<nav class="pp-bc"><a href="/">Главная</a><i>›</i><a href="/catalog.html">Каталог</a>${cat?`<i>›</i><a href="/catalog.html?category=${cat.id}">${esc(cat.name)}</a>`:''}<i>›</i><span>${esc(p.name)}</span></nav>
+ <div class="pp-top">
+  <div class="pp-gal">${thumbs}<div class="pp-main" onclick="openLb()"><div class="pp-badges">${badges}</div>${IMGS.length?`<img id="mainImg" src="${esc(IMGS[0])}" alt="${esc(p.name)}">`:`<div class="pp-ph">${esc(p.sku||'BOYOU')}</div>`}${IMGS.length>1?`<button type="button" class="pp-arr l" onclick="event.stopPropagation();pick(CUR-1)" aria-label="Назад">‹</button><button type="button" class="pp-arr r" onclick="event.stopPropagation();pick(CUR+1)" aria-label="Вперёд">›</button>`:''}</div></div>
+  <div class="pp-info"><h1>${esc(p.name)}</h1>
+   <div class="pp-meta">${p.sku?`<span>Артикул: <b style="color:#141A22">${esc(p.sku)}</b></span>`:''}<span class="pp-av"><i style="background:${a.c}"></i>${esc(a.t)}</span></div>
+   ${p.short?`<p class="pp-short">${esc(p.short)}</p>`:''}
+   ${rows.length?`<div class="pp-specs">${rows.slice(0,6).map(x=>`<div class="pp-sp"><span>${esc(x[0])}</span><u></u><b>${esc(x[1])}</b></div>`).join('')}</div>${rows.length>6||p.description?'<button class="pp-more" type="button" onclick="showSpecs()">Все характеристики</button>':''}`:''}
+   <div class="pp-trust"><div class="pp-tr">${ic('ok')}<div><b>Оригинал</b><span>Официальный представитель</span></div></div><div class="pp-tr">${ic('box')}<div><b>Склад в России</b><span>Отгрузка из наличия</span></div></div><div class="pp-tr">${ic('truck')}<div><b>Доставка по РФ</b><span>Или самовывоз</span></div></div><div class="pp-tr">${ic('man')}<div><b>Личный менеджер</b><span>Поможет с выбором</span></div></div></div></div>
+  <aside class="pp-buy"><div class="pp-meta" style="margin-bottom:14px"><span class="pp-av"><i style="background:${a.c}"></i>${esc(a.t)}${inStock?` · ${stock} шт.`:''}</span></div>${buyHtml}<div class="pp-help">Нужна консультация по подбору? <a href="/page-contacts.html">Свяжитесь с нами</a></div></aside>
+ </div>
+ <section class="pp-tabs" id="tabs"><div class="pp-tabbar"><button type="button" class="on" data-t="desc" onclick="tab('desc')">Описание</button><button type="button" data-t="specs" onclick="tab('specs')">Характеристики</button><button type="button" data-t="ship" onclick="tab('ship')">Доставка и оплата</button></div>
+  <div class="pp-pane on" id="pane-desc">${p.description?`<p style="white-space:pre-line;margin:0">${esc(p.description)}</p>`:'<p style="margin:0;color:#6B7280">Описание скоро появится. По вопросам свяжитесь с менеджером.</p>'}</div>
+  <div class="pp-pane" id="pane-specs">${rows.length?`<table class="pp-tbl">${rows.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>`:'<p style="margin:0;color:#6B7280">Характеристики не указаны.</p>'}</div>
+  <div class="pp-pane" id="pane-ship"><h3>Доставка</h3><p style="margin:0 0 14px">Отправляем заказы по России службой доставки. Также возможен самовывоз — детали уточняйте у менеджера. Срок и стоимость зависят от региона и объёма заказа, менеджер рассчитает их после оформления.</p><h3>Как заказать</h3><p style="margin:0">Добавьте товар в корзину или нажмите «Купить в 1 клик», оставьте контакты — менеджер свяжется с вами, подтвердит заказ и согласует оплату и доставку.</p></div>
+ </section>
+ <section class="pp-rel" id="rel" style="display:none"><h2>Похожие товары</h2><div class="pp-relgrid" id="relgrid"></div></section>
+ ${inStock?`<div class="pp-bar"><div><b>${money(p.price)}</b><small>${esc(a.t)}</small></div><button class="pp-btn pri" type="button" onclick="buy()">В корзину</button></div>`:''}`;
+ // swipe
+ const mi=document.querySelector('.pp-main');if(mi&&IMGS.length>1){let x0=null;mi.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});mi.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)pick(CUR+(dx<0?1:-1));x0=null})}
+ // JSON-LD
+ try{const ld=document.createElement('script');ld.type='application/ld+json';ld.textContent=JSON.stringify({'@context':'https://schema.org','@type':'Product',name:p.name,sku:p.sku||undefined,brand:{'@type':'Brand',name:'BOYOU'},image:IMGS.map(s=>new URL(s,location.origin).href),description:p.short||p.description||undefined,offers:{'@type':'Offer',priceCurrency:'RUB',price:p.price,availability:inStock?'https://schema.org/InStock':'https://schema.org/OutOfStock',url:location.href}});document.head.appendChild(ld)}catch(e){}
+ // related
+ API.get('/api/products').then(all=>{const rel=(Array.isArray(all)?all:[]).filter(x=>x.id!==p.id&&x.categoryId===p.categoryId).slice(0,4);if(rel.length&&typeof productCard==='function'){$('relgrid').innerHTML=rel.map(productCard).join('');$('rel').style.display='';try{setCart(cart())}catch(e){}}}).catch(()=>{});
+ }catch(e){box.innerHTML='<p>Товар не найден. <a href="/catalog.html" style="color:#FF6A00;font-weight:700">Вернуться в каталог</a></p>'}
+ try{setCart(cart())}catch(e){}})();</script></body></html>
