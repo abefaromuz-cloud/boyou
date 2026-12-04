@@ -227,27 +227,54 @@ c.innerHTML=`<div class="section-head"><p>Слайды на главной ст�
 async function renderPromosAdmin(){const c=document.getElementById('content');const p=await api('/api/admin/promo-cards');
 c.innerHTML=`<div class="section-head"><p>Три карточки справа от слайдера на главной странице.</p></div><div class="grid">`+p.map(x=>`<div class="card" style="${x.active?'':'opacity:.6'}"><div class="media">${x.image?`<img src="${esc(x.image)}" alt="">`:'🎴'}</div><div class="body"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p><button class="btn btn-light" onclick='editPromo(${JSON.stringify(x).replace(/'/g,"&#39;")})'>Изменить</button></div></div>`).join('')+'</div>'}
 async function pickImage(input,previewId,max){const f=input.files[0];if(!f)return;const d=await resizeImage(f,max||1800);if(!d){alert('Не удалось прочитать картинку');return}IMG_NEW=d;const el=document.getElementById(previewId);if(el){el.src=d;el.style.display='block'}}
+/* ---- Кнопки слайда и выбор ссылок ---- */
+const PRODUCT_URL='/product.html?id=';
+let LINK_OPTS=null,BN_CTAS=[];
+async function loadLinkOpts(){if(LINK_OPTS)return LINK_OPTS;
+ const pages=[['Каталог','/catalog.html'],['О нас','/page-about.html'],['Доставка','/page-delivery.html'],['Партнёрам','/page-partners.html'],['Контакты','/page-contacts.html']];
+ let cats=[],prods=[],pgs=[];
+ try{[cats,prods,pgs]=await Promise.all([api('/api/admin/categories'),api('/api/admin/products'),api('/api/admin/pages')])}catch(e){}
+ const known=new Set(pages.map(p=>p[1]));
+ (pgs||[]).forEach(p=>{const u='/page-'+p.slug+'.html';if(!known.has(u)){pages.push([p.title,u]);known.add(u)}});
+ LINK_OPTS=[['Страницы сайта',pages],['Категории',(cats||[]).map(c=>[c.name,'/catalog.html?category='+c.id])],['Товары',(prods||[]).filter(p=>p.active!==false).map(p=>[(p.sku?p.sku+' · ':'')+p.name,PRODUCT_URL+p.id])]];
+ return LINK_OPTS}
+function linkSelect(attrs,cur){const o=LINK_OPTS||[];return `<select ${attrs} style="${inp}"><option value="">— выбрать из списка —</option>`+o.map(g=>g[1].length?`<optgroup label="${esc(g[0])}">`+g[1].map(it=>`<option value="${esc(it[1])}" ${it[1]===cur?'selected':''}>${esc(String(it[0]).slice(0,70))}</option>`).join('')+'</optgroup>':'').join('')+'</select>'}
+function renderCtas(){const box=document.getElementById('bn_ctas');if(!box)return;
+ box.innerHTML=BN_CTAS.map((c,i)=>`<div style="border:1px solid #E5E7EB;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#FAFBFC"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:13px">Кнопка ${i+1}</b><button type="button" class="btn btn-light" style="${sbtn};color:#DC2626" onclick="delCta(${i})">Удалить</button></div><div style="display:grid;grid-template-columns:2fr 1fr;gap:12px"><label style="${lbl}">Текст кнопки<input value="${esc(c.label)}" oninput="BN_CTAS[${i}].label=this.value" placeholder="Например: Купить BOYOU 8501" style="${inp}"></label><label style="${lbl}">Вид<select onchange="BN_CTAS[${i}].style=this.value" style="${inp}"><option value="primary" ${c.style!=='light'?'selected':''}>Оранжевая</option><option value="light" ${c.style==='light'?'selected':''}>Светлая</option></select></label></div><label style="${lbl}">Куда ведёт <span style="${hint}">— страница, категория или конкретный товар</span>${linkSelect('onchange="pickCtaLink('+i+',this.value)"',c.url)}</label><label style="${lbl}">Ссылка <span style="${hint}">— можно вписать свою: /catalog.html, https://… или tel:+7…</span><input id="cta_url_${i}" value="${esc(c.url)}" oninput="BN_CTAS[${i}].url=this.value" style="${inp};margin-bottom:0"></label></div>`).join('')||'<p style="color:#6B7280;margin:0 0 10px">Кнопок нет — на слайде будет только текст.</p>';
+ const add=document.getElementById('bn_addcta');if(add)add.style.display=BN_CTAS.length>=3?'none':''}
+function pickCtaLink(i,v){if(!v)return;BN_CTAS[i].url=v;const el=document.getElementById('cta_url_'+i);if(el)el.value=v}
+function addCta(){if(BN_CTAS.length>=3)return;BN_CTAS.push({label:'',url:'',style:BN_CTAS.length?'light':'primary'});renderCtas()}
+function delCta(i){BN_CTAS.splice(i,1);renderCtas()}
+function pickPromoLink(v){if(v){const el=document.getElementById('pr_url');if(el)el.value=v}}
 function editBanner(x){x=x||{};IMG_NEW='';
+BN_CTAS=Array.isArray(x.ctas)?x.ctas.map(c=>({label:c.label||'',url:c.url||'',style:c.style==='light'?'light':'primary'})):(x.id?[{label:'Перейти в каталог',url:'/catalog.html',style:'primary'},{label:'Стать партнёром',url:'/page-partners.html',style:'light'}]:[{label:'Перейти в каталог',url:'/catalog.html',style:'primary'}]);
 openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">${x.id?'Изменить слайд':'Новый слайд'}</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
 <label style="${lbl}">Заголовок <span style="${hint}">— &lt;b&gt;слово&lt;/b&gt; выделяет слово цветом, &lt;br&gt; переносит строку</span><input id="bn_title" value="${esc(x.title||'')}" style="${inp}"></label>
 <label style="${lbl}">Подзаголовок<textarea id="bn_lead" rows="3" style="${inp}">${esc(x.lead||'')}</textarea></label>
 <label style="${lbl}">Фото слайда <span style="${hint}">— лучше широкое, от 1600 px; текст ложится слева, главное на фото — справа</span><input type="file" accept="image/png,image/jpeg,image/webp" onchange="pickImage(this,'bn_prev',1800)" style="${inp}"></label>
 <img id="bn_prev" src="${esc(x.image||'')}" style="max-width:100%;max-height:200px;border-radius:12px;margin-bottom:14px;${x.image?'':'display:none'}">
+<div style="${lbl};margin-bottom:8px">Кнопки на слайде <span style="${hint}">— до 3 штук; можно убрать все</span></div>
+<div id="bn_ctas"></div>
+<button type="button" id="bn_addcta" class="btn btn-light" style="${sbtn};margin-bottom:18px" onclick="addCta()">+ Добавить кнопку</button>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><label style="${lbl}">Порядок<input id="bn_order" type="number" value="${x.order||1}" style="${inp}"></label><label style="${lbl}"><br><input id="bn_active" type="checkbox" ${x.active!==false?'checked':''}> Показывать на сайте</label></div>
 <p id="bn_err" style="color:#DC2626;font-weight:700"></p>
-<div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="saveBanner(${x.id||0})">Сохранить</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,720)}
-async function saveBanner(id){const g=i=>document.getElementById(i);const data={title:g('bn_title').value.trim(),lead:g('bn_lead').value.trim(),order:Number(g('bn_order').value)||1,active:g('bn_active').checked};if(IMG_NEW)data.imageDataUrl=IMG_NEW;
+<div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="saveBanner(${x.id||0})">Сохранить</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,720);
+renderCtas();loadLinkOpts().then(renderCtas)}
+async function saveBanner(id){const g=i=>document.getElementById(i);
+const ctas=[];for(const c of BN_CTAS){const label=(c.label||'').trim(),url=(c.url||'').trim();if(!label&&!url)continue;if(!label||!url){g('bn_err').textContent='У кнопки заполните и текст, и ссылку — или удалите её';return}ctas.push({label,url,style:c.style==='light'?'light':'primary'})}
+const data={title:g('bn_title').value.trim(),lead:g('bn_lead').value.trim(),order:Number(g('bn_order').value)||1,active:g('bn_active').checked,ctas};if(IMG_NEW)data.imageDataUrl=IMG_NEW;
 try{if(id)await api('/api/admin/banners/'+id,'PUT',data);else await api('/api/admin/banners','POST',data);closeModal();show('banners')}catch(e){g('bn_err').textContent=e.message}}
 function editPromo(x){x=x||{};IMG_NEW='';
 openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2 style="margin:0">Промо-карточка справа</h2><button class="btn btn-light" onclick="closeModal()">✕</button></div>
 <label style="${lbl}">Заголовок<input id="pr_title" value="${esc(x.title||'')}" style="${inp}"></label>
 <label style="${lbl}">Текст<input id="pr_text" value="${esc(x.text||'')}" style="${inp}"></label>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><label style="${lbl}">Текст кнопки<input id="pr_btn" value="${esc(x.buttonText||'')}" style="${inp}"></label><label style="${lbl}">Ссылка<input id="pr_url" value="${esc(x.buttonUrl||'')}" placeholder="/catalog.html" style="${inp}"></label></div>
+<div id="pr_pickbox"></div>
 <label style="${lbl}">Фото карточки <span style="${hint}">(необязательно; без фото будет цветной фон)</span><input type="file" accept="image/png,image/jpeg,image/webp" onchange="pickImage(this,'pr_prev',1200)" style="${inp}"></label>
 <img id="pr_prev" src="${esc(x.image||'')}" style="max-width:100%;max-height:180px;border-radius:12px;margin-bottom:14px;${x.image?'':'display:none'}">
 <label style="${lbl};margin-bottom:14px"><input id="pr_active" type="checkbox" ${x.active!==false?'checked':''}> Показывать на сайте</label>
 <p id="pr_err" style="color:#DC2626;font-weight:700"></p>
-<div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="savePromo(${x.id||0})">Сохранить</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,720)}
+<div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="savePromo(${x.id||0})">Сохранить</button><button class="btn btn-light" onclick="closeModal()">Отмена</button></div>`,720);loadLinkOpts().then(()=>{const b=document.getElementById('pr_pickbox');if(b)b.innerHTML=`<label style="${lbl}">Или выберите ссылку из списка <span style="${hint}">— страница, категория или товар</span>${linkSelect('onchange="pickPromoLink(this.value)"','')}</label>`})}
 async function savePromo(id){const g=i=>document.getElementById(i);const data={title:g('pr_title').value.trim(),text:g('pr_text').value.trim(),buttonText:g('pr_btn').value.trim(),buttonUrl:g('pr_url').value.trim(),active:g('pr_active').checked};if(IMG_NEW)data.imageDataUrl=IMG_NEW;
 try{await api('/api/admin/promo-cards/'+id,'PUT',data);closeModal();show('promos')}catch(e){g('pr_err').textContent=e.message}}
 

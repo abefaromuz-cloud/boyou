@@ -27,6 +27,8 @@ function cleanSettings(b,cur){
       socials:Array.isArray(f.socials)?links(f.socials):cf.socials,copyright:str(f.copyright??cf.copyright,100),bottomText:str(f.bottomText??cf.bottomText,150)}
   };
 }
+function cleanUrl(u){u=str(u,300).trim();return /^(\/(?!\/)|https?:\/\/|tel:|mailto:|#)/i.test(u)?u:''}
+function cleanCtas(a){return Array.isArray(a)?a.slice(0,10).map(c=>({label:str(c&&c.label,40).trim(),url:cleanUrl(c&&c.url),style:c&&c.style==='light'?'light':'primary'})).filter(c=>c.label&&c.url).slice(0,3):[]}
 function cleanSpecs(a){return Array.isArray(a)?a.slice(0,40).map(r=>[str(r&&r[0],80),str(r&&r[1],200)]).filter(r=>r[0]&&r[1]):[]}
 function resolveImages(arr){
   if(!Array.isArray(arr))return null;
@@ -190,8 +192,8 @@ if(p==='/api/admin/categories'&&m==='POST'){const b=await body(req);const id=nex
 if(/^\/api\/admin\/categories\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const c=db.categories.find(x=>x.id===id);if(!c)return json(res,404,{error:'not found'});Object.assign(c,{name:b.name??c.name,icon:b.icon??c.icon});store.write(db);return json(res,200,c)}
 if(/^\/api\/admin\/categories\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];const used=db.products.filter(x=>x.categoryId===id).length;if(used)return json(res,400,{error:'В категории есть товары ('+used+'). Сначала перенесите или удалите их.'});db.categories=db.categories.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
 if(p==='/api/admin/banners'&&m==='GET')return json(res,200,db.banners);
-if(p==='/api/admin/banners'&&m==='POST'){const b=await body(req);const img=store.saveImage(b.imageDataUrl,'banner');const id=nextId(db.banners);const x={id,title:b.title||'',lead:b.lead||'',image:img,active:b.active!==false,order:+b.order||id};db.banners.push(x);store.write(db);return json(res,201,x)}
-if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.banners.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,lead:b.lead??x.lead,active:b.active??x.active,order:b.order!==undefined?+b.order:x.order});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'banner');if(i)x.image=i}store.write(db);return json(res,200,x)}
+if(p==='/api/admin/banners'&&m==='POST'){const b=await body(req);const img=store.saveImage(b.imageDataUrl,'banner');const id=nextId(db.banners);const x={id,title:b.title||'',lead:b.lead||'',image:img,active:b.active!==false,order:+b.order||id};if(Array.isArray(b.ctas))x.ctas=cleanCtas(b.ctas);db.banners.push(x);store.write(db);return json(res,201,x)}
+if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.banners.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,lead:b.lead??x.lead,active:b.active??x.active,order:b.order!==undefined?+b.order:x.order});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'banner');if(i)x.image=i}if(Array.isArray(b.ctas))x.ctas=cleanCtas(b.ctas);store.write(db);return json(res,200,x)}
 if(/^\/api\/admin\/banners\/\d+$/.test(p)&&m==='DELETE'){const id=+p.split('/')[4];db.banners=db.banners.filter(x=>x.id!==id);store.write(db);return json(res,200,{ok:true})}
 if(p==='/api/admin/promo-cards'&&m==='GET')return json(res,200,db.promoCards);
 if(/^\/api\/admin\/promo-cards\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.promoCards.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});Object.assign(x,{title:b.title??x.title,text:b.text??x.text,buttonText:b.buttonText??x.buttonText,buttonUrl:b.buttonUrl??x.buttonUrl,active:b.active??x.active});if(b.imageDataUrl){const i=store.saveImage(b.imageDataUrl,'promo');if(i)x.image=i}store.write(db);return json(res,200,x)}
