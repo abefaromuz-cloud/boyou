@@ -41,9 +41,12 @@ function resolveImages(arr){
   }).filter(Boolean);
 }
 const BADGES=['','hit','new'];
-function norm(x){return Object.assign({minStock:5,cost:0,location:'',badge:''},x)}
+function norm(x){return Object.assign({minStock:5,cost:0,location:'',badge:'',tiers:[]},x)}
 function pub(x){const n=norm(x);delete n.cost;delete n.location;return n}
 function nextId(a){return a.length?Math.max(...a.map(x=>x.id))+1:1}
+/* Цены за объём: [{min:50,price:520}] — цена за штуку от min штук; базовая цена действует от 1 шт. */
+function cleanTiers(a){if(!Array.isArray(a))return [];const seen={};return a.slice(0,10).map(t=>({min:Math.floor(+(t&&t.min)),price:Math.round((+(t&&t.price))*100)/100})).filter(t=>t.min>=2&&t.min<=100000&&t.price>0&&!seen[t.min]&&(seen[t.min]=1)).sort((a,b)=>a.min-b.min)}
+function unitPrice(pr,qty){let u=pr.price;for(const t of (Array.isArray(pr.tiers)?pr.tiers:[])){if(qty>=t.min)u=t.price}return u}
 function logStock(db,pr,type,qty,before,after,note,by){
   db.stockLog=db.stockLog||[];
   db.stockLog.push({id:nextId(db.stockLog),at:new Date().toISOString(),productId:pr.id,name:pr.name,sku:pr.sku||'',type,qty,before,after,note:str(note,200),by:by||''});
@@ -144,7 +147,7 @@ if(p==='/api/promo-cards'&&m==='GET')return json(res,200,db.promoCards.filter(x=
 if(p==='/api/orders'&&m==='POST'){const b=await body(req);
   if(!Array.isArray(b.items)||!b.items.length||!str(b.customer&&b.customer.name).trim()||!str(b.customer&&b.customer.phone).trim())return json(res,400,{error:'Заполните имя, телефон и добавьте товары в корзину'});
   const lines=[];let total=0;
-  for(const it of b.items){const pr=db.products.find(x=>x.id===+it.id&&x.active);const qty=Math.max(1,Math.min(10000,Math.floor(+it.qty||1)));if(!pr)return json(res,400,{error:'Один из товаров больше недоступен'});lines.push({id:pr.id,name:pr.name,sku:pr.sku||'',qty,price:pr.price});total+=pr.price*qty}
+  for(const it of b.items){const pr=db.products.find(x=>x.id===+it.id&&x.active);const qty=Math.max(1,Math.min(10000,Math.floor(+it.qty||1)));if(!pr)return json(res,400,{error:'Один из товаров больше недоступен'});const price=unitPrice(pr,qty);lines.push({id:pr.id,name:pr.name,sku:pr.sku||'',qty,price,cost:Number(pr.cost)||0,image:pr.image||(pr.images&&pr.images[0])||''});total+=price*qty}
   const o={id:nextId(db.orders),createdAt:new Date().toISOString(),status:'new',items:lines,total,customer:{name:str(b.customer.name,120),phone:str(b.customer.phone,40),address:str(b.customer.address,300)},comment:str(b.comment,1000),restocked:false};
   for(const l of lines){const pr=db.products.find(x=>x.id===l.id);const before=Number(pr.stock)||0;const after=Math.max(0,before-l.qty);pr.stock=after;logStock(db,pr,'order',-(before-after),before,after,'Заказ №'+o.id,'сайт')}
   db.orders.push(o);store.write(db);return json(res,201,o)}
@@ -159,12 +162,12 @@ if(p==='/api/admin/settings'&&m==='PUT'){const b=await body(req);const cur=getSe
 if(p==='/api/admin/products'&&m==='GET')return json(res,200,db.products.map(norm));
 if(p==='/api/admin/products'&&m==='POST'){const b=await body(req);if(!str(b.name).trim())return json(res,400,{error:'Укажите название товара'});
   const images=resolveImages(b.images)||[];
-  const x={id:nextId(db.products),categoryId:+b.categoryId||(db.categories[0]?db.categories[0].id:1),name:str(b.name,200),sku:str(b.sku,60),price:Math.max(0,+b.price||0),oldPrice:b.oldPrice?+b.oldPrice:null,cost:Math.max(0,+b.cost||0),stock:Math.max(0,Math.floor(+b.stock||0)),minStock:Math.max(0,Math.floor(+b.minStock||0)),location:str(b.location,60),badge:BADGES.includes(b.badge)?b.badge:'',weight:str(b.weight,60),color:str(b.color,60),volume:str(b.volume,60),pack:str(b.pack,60),short:str(b.short,300),description:str(b.description,5000),image:images[0]||'',images,specs:cleanSpecs(b.specs),active:b.active!==false};
+  const x={id:nextId(db.products),categoryId:+b.categoryId||(db.categories[0]?db.categories[0].id:1),name:str(b.name,200),sku:str(b.sku,60),price:Math.max(0,+b.price||0),oldPrice:b.oldPrice?+b.oldPrice:null,cost:Math.max(0,+b.cost||0),tiers:cleanTiers(b.tiers),stock:Math.max(0,Math.floor(+b.stock||0)),minStock:Math.max(0,Math.floor(+b.minStock||0)),location:str(b.location,60),badge:BADGES.includes(b.badge)?b.badge:'',weight:str(b.weight,60),color:str(b.color,60),volume:str(b.volume,60),pack:str(b.pack,60),short:str(b.short,300),description:str(b.description,5000),image:images[0]||'',images,specs:cleanSpecs(b.specs),active:b.active!==false};
   db.products.push(x);if(x.stock>0)logStock(db,x,'in',x.stock,0,x.stock,'Начальный остаток',user.email);store.write(db);return json(res,201,x)}
 if(/^\/api\/admin\/products\/\d+$/.test(p)&&m==='PUT'){const id=+p.split('/')[4];const b=await body(req);const x=db.products.find(x=>x.id===id);if(!x)return json(res,404,{error:'not found'});
   if(b.name!==undefined&&!str(b.name).trim())return json(res,400,{error:'Укажите название товара'});
   const imgs=resolveImages(b.images);const oldStock=Number(x.stock)||0;
-  Object.assign(x,{categoryId:b.categoryId!==undefined?(+b.categoryId||x.categoryId):x.categoryId,name:b.name!==undefined?str(b.name,200):x.name,sku:b.sku!==undefined?str(b.sku,60):x.sku,price:b.price!==undefined?Math.max(0,+b.price||0):x.price,oldPrice:b.oldPrice!==undefined?(b.oldPrice?+b.oldPrice:null):x.oldPrice,cost:b.cost!==undefined?Math.max(0,+b.cost||0):(x.cost||0),stock:b.stock!==undefined?Math.max(0,Math.floor(+b.stock||0)):x.stock,minStock:b.minStock!==undefined?Math.max(0,Math.floor(+b.minStock||0)):(x.minStock!==undefined?x.minStock:5),location:b.location!==undefined?str(b.location,60):(x.location||''),badge:b.badge!==undefined?(BADGES.includes(b.badge)?b.badge:''):(x.badge||''),weight:b.weight!==undefined?str(b.weight,60):x.weight,color:b.color!==undefined?str(b.color,60):x.color,volume:b.volume!==undefined?str(b.volume,60):x.volume,pack:b.pack!==undefined?str(b.pack,60):x.pack,short:b.short!==undefined?str(b.short,300):x.short,description:b.description!==undefined?str(b.description,5000):x.description,specs:b.specs!==undefined?cleanSpecs(b.specs):x.specs,active:b.active!==undefined?!!b.active:x.active});
+  Object.assign(x,{categoryId:b.categoryId!==undefined?(+b.categoryId||x.categoryId):x.categoryId,name:b.name!==undefined?str(b.name,200):x.name,sku:b.sku!==undefined?str(b.sku,60):x.sku,price:b.price!==undefined?Math.max(0,+b.price||0):x.price,oldPrice:b.oldPrice!==undefined?(b.oldPrice?+b.oldPrice:null):x.oldPrice,cost:b.cost!==undefined?Math.max(0,+b.cost||0):(x.cost||0),tiers:b.tiers!==undefined?cleanTiers(b.tiers):(x.tiers||[]),stock:b.stock!==undefined?Math.max(0,Math.floor(+b.stock||0)):x.stock,minStock:b.minStock!==undefined?Math.max(0,Math.floor(+b.minStock||0)):(x.minStock!==undefined?x.minStock:5),location:b.location!==undefined?str(b.location,60):(x.location||''),badge:b.badge!==undefined?(BADGES.includes(b.badge)?b.badge:''):(x.badge||''),weight:b.weight!==undefined?str(b.weight,60):x.weight,color:b.color!==undefined?str(b.color,60):x.color,volume:b.volume!==undefined?str(b.volume,60):x.volume,pack:b.pack!==undefined?str(b.pack,60):x.pack,short:b.short!==undefined?str(b.short,300):x.short,description:b.description!==undefined?str(b.description,5000):x.description,specs:b.specs!==undefined?cleanSpecs(b.specs):x.specs,active:b.active!==undefined?!!b.active:x.active});
   if(imgs){x.images=imgs;x.image=imgs[0]||''}
   if(x.stock!==oldStock)logStock(db,x,'set',x.stock-oldStock,oldStock,x.stock,'Правка в карточке товара',user.email);
   store.write(db);return json(res,200,x)}
