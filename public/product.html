@@ -123,6 +123,36 @@ async function sendOC(){const name=$('ocName').value.trim(),phone=$('ocPhone').v
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Не удалось оформить заказ');
   $('ocBox').innerHTML=`<div class="pp-ok"><b>Заказ №${esc(d.id)} принят</b>Менеджер свяжется с вами по телефону ${esc(phone)}.<div class="pp-row" style="margin-top:18px"><button class="pp-btn pri" type="button" onclick="closeOC()">Закрыть</button></div></div>`}
  catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent='Отправить заказ'}}
+function tgOk(v){const s=String(v||'').trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i,'').replace(/^@/,'').replace(/[\/?#].*$/,'');return /^[A-Za-z0-9_]{5,32}$/.test(s)||String(v||'').replace(/\D/g,'').length>=10}
+function openPO(){
+ $('ocBox').innerHTML=`<h3>Предзаказ</h3><p>${esc(P.name)}. Оставьте заявку, и менеджер свяжется с вами, когда товар поступит.</p>
+ <label>Количество<input id="poQty" type="number" min="1" max="100000" value="1" inputmode="numeric"></label>
+ <label>ФИО *<input id="poName" autocomplete="name"></label>
+ <label>Телефон *<input id="poPhone" type="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__"></label>
+ <label>Telegram * <span style="font-weight:400;color:#6B7280">(@ник или номер)</span><input id="poTg" placeholder="@username"></label>
+ <label>Адрес доставки *<input id="poAddr" autocomplete="street-address"></label>
+ <label>Email <span style="font-weight:400;color:#6B7280">(необязательно)</span><input id="poEmail" type="email" autocomplete="email"></label>
+ <label>Комментарий <span style="font-weight:400;color:#6B7280">(необязательно)</span><textarea id="poCom" rows="2"></textarea></label>
+ <input id="poWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+ <p class="pp-err" id="poErr"></p>
+ <div class="pp-row"><button class="pp-btn pri" id="poSend" type="button" onclick="sendPO()">Отправить заявку</button><button class="pp-btn lt" style="width:auto" type="button" onclick="closeOC()">Отмена</button></div>`;
+ $('oc').classList.add('on');setTimeout(()=>$('poName').focus(),50)}
+async function sendPO(){
+ const v=id=>$(id).value.trim(),err=$('poErr');err.textContent='';
+ const qty=Math.floor(+v('poQty'))||0,name=v('poName'),phone=v('poPhone'),tg=v('poTg'),addr=v('poAddr'),email=v('poEmail');
+ if(qty<1||qty>100000){err.textContent='Укажите количество от 1 до 100 000';return}
+ if(name.length<2){err.textContent='Укажите ФИО';return}
+ if(phone.replace(/\D/g,'').length<10){err.textContent='Укажите телефон полностью';return}
+ if(!tgOk(tg)){err.textContent='Укажите Telegram: @ник, ссылку t.me/ник или номер';return}
+ if(addr.length<5){err.textContent='Укажите адрес доставки';return}
+ if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Проверьте адрес почты';return}
+ const btn=$('poSend');btn.disabled=true;btn.textContent='Отправляем…';
+ try{
+  const r=await fetch('/api/preorders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({productId:P.id,qty,customer:{name,phone,telegram:tg,email,address:addr},comment:v('poCom'),website:$('poWeb').value})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Не удалось отправить заявку');
+  $('ocBox').innerHTML=`<div class="pp-ok"><b>Заявка №${esc(d.id)} принята</b>Мы свяжемся с вами по телефону ${esc(phone)} или в Telegram ${esc(tg)}, когда товар поступит.<div class="pp-row" style="margin-top:18px"><button class="pp-btn pri" type="button" onclick="closeOC()">Закрыть</button></div></div>`}
+ catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent='Отправить заявку'}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closeOC()}});
 (async()=>{const box=$('product');try{
  const id=+new URL(location).searchParams.get('id');if(!id)throw 0;
@@ -142,7 +172,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closeOC()
   <div class="pp-row"><div class="pp-qty"><button type="button" onclick="qtyStep(-1)" aria-label="Меньше">−</button><input id="qty" type="number" min="1" max="${MAXQ}" value="1" inputmode="numeric" onchange="setQty(this.value)"><button type="button" onclick="qtyStep(1)" aria-label="Больше">+</button></div><button class="pp-btn pri" type="button" onclick="buy()">В корзину</button></div>
   <button class="pp-btn lt" type="button" onclick="openOC()">Купить в 1 клик</button>
   <p class="pp-note">После заказа менеджер свяжется с вами, подтвердит наличие и согласует доставку.</p>`
-  :`<div class="pp-price"><b>${money(p.price)}</b></div><p class="pp-note" style="margin:12px 0">Сейчас товара нет в наличии. Уточните сроки поступления у менеджера.</p>`;
+  :`<div class="pp-price"><b>${money(p.price)}</b></div><p class="pp-note" style="margin:12px 0">Сейчас товара нет в наличии. Оставьте предзаказ, и мы свяжемся с вами, когда он поступит.</p>
+  <button class="pp-btn pri" type="button" style="width:100%" onclick="openPO()">Оформить предзаказ</button>`;
  box.innerHTML=`<nav class="pp-bc"><a href="/">Главная</a><i>›</i><a href="/catalog.html">Каталог</a>${cat?`<i>›</i><a href="/catalog.html?category=${cat.id}">${esc(cat.name)}</a>`:''}<i>›</i><span>${esc(p.name)}</span></nav>
  <div class="pp-top">
   <div class="pp-gal">${thumbs}<div class="pp-main" onclick="openLb()"><div class="pp-badges">${badges}</div>${IMGS.length?`<img id="mainImg" src="${esc(IMGS[0])}" alt="${esc(p.name)}">`:`<div class="pp-ph">${esc(p.sku||'BOYOU')}</div>`}${IMGS.length>1?`<button type="button" class="pp-arr l" onclick="event.stopPropagation();pick(CUR-1)" aria-label="Назад">‹</button><button type="button" class="pp-arr r" onclick="event.stopPropagation();pick(CUR+1)" aria-label="Вперёд">›</button>`:''}</div></div>
@@ -158,7 +189,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closeOC()
   <div class="pp-pane" id="pane-ship"><h3>Доставка</h3><p style="margin:0 0 14px">Отправляем заказы по России службой доставки. Также возможен самовывоз — детали уточняйте у менеджера. Срок и стоимость зависят от региона и объёма заказа, менеджер рассчитает их после оформления.</p><h3>Как заказать</h3><p style="margin:0">Добавьте товар в корзину или нажмите «Купить в 1 клик», оставьте контакты — менеджер свяжется с вами, подтвердит заказ и согласует оплату и доставку.</p></div>
  </section>
  <section class="pp-rel" id="rel" style="display:none"><h2>Похожие товары</h2><div class="pp-relgrid" id="relgrid"></div></section>
- ${inStock?`<div class="pp-bar"><div><b id="barPrice">${money(p.price)}</b><small>${esc(a.t)}</small></div><button class="pp-btn pri" type="button" onclick="buy()">В корзину</button></div>`:''}`;
+ ${inStock?`<div class="pp-bar"><div><b id="barPrice">${money(p.price)}</b><small>${esc(a.t)}</small></div><button class="pp-btn pri" type="button" onclick="buy()">В корзину</button></div>`:`<div class="pp-bar"><div><b>${money(p.price)}</b><small>${esc(a.t)}</small></div><button class="pp-btn pri" type="button" onclick="openPO()">Предзаказ</button></div>`}`;
  // swipe
  const mi=document.querySelector('.pp-main');if(mi&&IMGS.length>1){let x0=null;mi.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});mi.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)pick(CUR+(dx<0?1:-1));x0=null})}
  // JSON-LD
