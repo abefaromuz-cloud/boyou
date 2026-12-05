@@ -17,3 +17,31 @@ function ensure(){var b=document.querySelector('.dr-body');if(b&&!b.querySelecto
 new MutationObserver(ensure).observe(document.documentElement,{childList:true,subtree:true});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensure);else ensure();
 })();
+
+/* Дополнительные китайские переводы для новых элементов сайта (фильтры каталога). Новые фразы добавлять в X. */
+(function(){
+if(window.__i18nX||!/(?:^|;\s*)lang=zh/.test(document.cookie)||/admin\.html$/.test(location.pathname))return;window.__i18nX=1;
+var CY=/[А-Яа-яЁё]/;
+var X={
+'Только в наличии':'仅看现货',
+'Сбросить':'重置',
+'Поиск по названию или артикулу':'按名称或货号搜索',
+'Сортировка':'排序',
+'По умолчанию':'默认排序',
+'Сначала дешёвле':'价格从低到高',
+'Сначала дешевле':'价格从低到高',
+'Сначала дороже':'价格从高到低',
+'По названию А–Я':'按名称排序',
+'Попробуйте изменить фильтры или нажмите «Сбросить».':'请尝试调整筛选条件，或点击“重置”。',
+'Не удалось загрузить каталог. Обновите страницу.':'商品目录加载失败，请刷新页面。'
+};
+function T(s){var m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s),v=X[m[2]];return v?m[1]+v+m[3]:s}
+function A(el){['placeholder','aria-label','title'].forEach(function(a){var v=el.getAttribute(a);if(v&&CY.test(v)){var t=T(v);if(t!==v)el.setAttribute(a,t)}})}
+function W(n){
+  if(n.nodeType===3){var p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)||(p.closest&&p.closest('[translate=no]')))return;var v=n.nodeValue;if(CY.test(v)){var t=T(v);if(t!==v)n.nodeValue=t}return}
+  if(n.nodeType!==1||/^(SCRIPT|STYLE)$/.test(n.tagName)||(n.closest&&n.closest('[translate=no]')))return;
+  A(n);for(var c=n.firstChild;c;c=c.nextSibling)W(c)}
+new MutationObserver(function(rs){rs.forEach(function(r){if(r.type==='childList')[].forEach.call(r.addedNodes,W);else if(r.type==='characterData')W(r.target)})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+function init(){if(document.body)W(document.body)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
