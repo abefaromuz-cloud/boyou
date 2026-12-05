@@ -28,7 +28,6 @@ var X={
 'Поиск по названию или артикулу':'按名称或货号搜索',
 'Сортировка':'排序',
 'По умолчанию':'默认排序',
-'Сначала дешёвле':'价格从低到高',
 'Сначала дешевле':'价格从低到高',
 'Сначала дороже':'价格从高到低',
 'По названию А–Я':'按名称排序',
@@ -43,5 +42,41 @@ function W(n){
   A(n);for(var c=n.firstChild;c;c=c.nextSibling)W(c)}
 new MutationObserver(function(rs){rs.forEach(function(r){if(r.type==='childList')[].forEach.call(r.addedNodes,W);else if(r.type==='characterData')W(r.target)})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 function init(){if(document.body)W(document.body)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
+/* Боковое меню на телефоне: поиск, быстрые ссылки (избранное, сравнение, корзина) со счётчиками, сворачиваемый список категорий. */
+(function(){
+if(window.__drUi||/admin\.html$/.test(location.pathname))return;window.__drUi=1;
+var st=document.createElement('style');
+st.textContent='.dr-top{padding:4px 0 2px}.dr-sr{display:flex;margin:12px 16px 4px;background:#F3F4F6;border-radius:10px;overflow:hidden;border:1px solid transparent}.dr-sr:focus-within{border-color:var(--accent,#FF6A00);background:#fff}.dr-sr input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:16px;padding:0 12px;height:44px}.dr-sr button{width:48px;border:0;background:var(--accent,#FF6A00);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}.dr-q{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 16px 4px}.dr-body .dr-q a{flex-direction:column;justify-content:center;gap:4px;padding:10px 4px;border:1px solid #E5E7EB;border-radius:12px;font-size:12.5px;position:relative;text-align:center}.dr-q a .ic{width:24px;height:24px;color:var(--accent,#FF6A00)}.dr-q b{position:absolute;top:4px;right:6px;min-width:18px;height:18px;border-radius:9px;background:#E11D2E;color:#fff;font-size:11px;line-height:18px;padding:0 5px;text-align:center}.dr-q b[hidden]{display:none}.dr-body h5.dr-tg{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;padding:6px 0}.dr-tg::after{content:"\\25BE";font-size:15px;transition:transform .2s}.dr-body:not(.dr-cc) .dr-tg::after{transform:rotate(180deg)}.dr-body.dr-cc #drCats{display:none}';
+(document.head||document.documentElement).appendChild(st);
+function nums(){var c=0,f=0,m=0;try{c=cart().reduce(function(s,i){return s+(+i.qty||0)},0)}catch(e){}try{f=favs().length}catch(e){}try{m=cmps().length}catch(e){}return{cart:c,fav:f,cmp:m}}
+function ic(n){try{return svg(n)}catch(e){return ''}}
+function upd(){var n=nums();[].forEach.call(document.querySelectorAll('.dr-q a[data-k]'),function(a){var b=a.querySelector('b'),v=n[a.getAttribute('data-k')]||0;if(b){b.textContent=v;b.hidden=!v}})}
+function build(){
+  var w=document.createElement('div');w.className='dr-top';
+  w.innerHTML='<form class="dr-sr"><input type="search" placeholder="Поиск по каталогу…" autocomplete="off" enterkeyhint="search"><button type="submit" aria-label="Найти">'+ic('search')+'</button></form><div class="dr-q"><a href="/favorites.html" data-k="fav">'+ic('heart')+'Избранное<b hidden></b></a><a href="/compare.html" data-k="cmp">'+ic('cmp')+'Сравнение<b hidden></b></a><a href="/cart.html" data-k="cart">'+ic('bag')+'Корзина<b hidden></b></a></div>';
+  w.querySelector('form').addEventListener('submit',function(e){e.preventDefault();var v=w.querySelector('input').value.trim();location.href='/catalog.html'+(v?'?q='+encodeURIComponent(v):'')});
+  return w}
+function wire(b){
+  var c=b.querySelector('#drCats'),h=c&&c.previousElementSibling;
+  if(!h||h.tagName!=='H5'||h.classList.contains('dr-tg'))return;
+  h.classList.add('dr-tg');h.setAttribute('role','button');h.setAttribute('tabindex','0');
+  function set(open){b.classList.toggle('dr-cc',!open);h.setAttribute('aria-expanded',open?'true':'false')}
+  set(/\/catalog\.html$/.test(location.pathname));
+  h.addEventListener('click',function(){set(b.classList.contains('dr-cc'))});
+  h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}})}
+function mark(b){
+  var c=b.querySelector('#drCats');if(!c)return;
+  var cat=null;try{cat=new URL(location).searchParams.get('category')}catch(e){}
+  [].forEach.call(c.querySelectorAll('a'),function(a){var id=null;try{id=new URL(a.href,location.origin).searchParams.get('category')}catch(e){}a.classList.toggle('cur',!!cat&&id===cat)})}
+function ensure(){
+  var b=document.querySelector('.dr-body');if(!b)return;
+  if(!b.querySelector('.dr-top')){b.insertBefore(build(),b.firstChild);upd()}
+  wire(b);mark(b)}
+var busy=false;
+new MutationObserver(function(){if(busy)return;busy=true;requestAnimationFrame(function(){busy=false;ensure()})}).observe(document.documentElement,{childList:true,subtree:true});
+function init(){ensure();if(document.body)new MutationObserver(upd).observe(document.body,{attributes:true,attributeFilter:['class']})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
