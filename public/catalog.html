@@ -1,4 +1,53 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Каталог — BOYOU</title><link rel="stylesheet" href="/styles.css"></head><body><div id="app"></div><main class="section"><div class="container"><div class="section-head"><div><h2>Каталог</h2><p>Выберите категорию или найдите товар по названию.</p></div></div><div class="cats" id="cats" style="margin-bottom:28px"></div><div class="grid" id="products"></div></div></main><script src="/app.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
-(async()=>{const cats=await API.get('/api/categories');let products=await API.get('/api/products');const url=new URL(location);const cat=+url.searchParams.get('category')||0;const q=(url.searchParams.get('q')||'').toLowerCase();if(cat)products=products.filter(p=>p.categoryId===cat);if(q)products=products.filter(p=>(p.name+' '+(p.short||'')).toLowerCase().includes(q));
-document.getElementById('cats').innerHTML=`<a class="cat" href="/catalog.html"><i>📦</i><b>Все</b></a>`+cats.map(c=>`<a class="cat" href="/catalog.html?category=${c.id}"><i>${c.icon}</i><b>${c.name}</b></a>`).join('');
-document.getElementById('products').innerHTML=products.map(productCard).join('')||'<p>Товары не найдены.</p>';setCart(cart())})();</script></body></html>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Каталог — BOYOU</title><link rel="stylesheet" href="/styles.css">
+<style>
+.cat.on{background:#FFF1E3!important;border-color:#FF6A00!important;box-shadow:0 0 0 2px #FF6A00 inset}
+.cat.dim{opacity:.45}
+.cat small{font-weight:700;color:#9CA3AF;margin-left:2px}.cat.on small{color:#C2540A}
+.cf-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 20px}
+.cf-bar input[type=search]{flex:1;min-width:200px;height:44px;padding:0 14px;border:1px solid #E5E7EB;border-radius:10px;font:inherit;background:#fff}
+.cf-bar input[type=search]:focus,.cf-bar select:focus{outline:0;border-color:#FF6A00}
+.cf-bar select{height:44px;padding:0 12px;border:1px solid #E5E7EB;border-radius:10px;font:inherit;background:#fff}
+.cf-chk{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.cf-reset{height:44px;padding:0 16px;border:1px solid #E5E7EB;background:#fff;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;color:#4B5563}
+.cf-reset:hover{border-color:#FF6A00;color:#FF6A00}.cf-reset[hidden]{display:none}
+.cf-empty{grid-column:1/-1;padding:40px 16px;text-align:center;color:#6B7280}
+@media(max-width:600px){.cf-bar input[type=search]{flex:1 0 100%}.cf-bar select{flex:1}}
+</style></head><body><div id="app"></div><main class="section"><div class="container"><div class="section-head"><div><h2>Каталог</h2><p id="cnt">Выберите категорию или найдите товар по названию.</p></div></div><div class="cats" id="cats" style="margin-bottom:14px"></div>
+<div class="cf-bar"><input id="cfq" type="search" placeholder="Поиск по названию или артикулу" autocomplete="off"><select id="cfs" aria-label="Сортировка"><option value="">По умолчанию</option><option value="price_asc">Сначала дешевле</option><option value="price_desc">Сначала дороже</option><option value="name">По названию А–Я</option></select><label class="cf-chk"><input type="checkbox" id="cfa"> Только в наличии</label><button type="button" class="cf-reset" id="cfr" hidden>Сбросить</button></div>
+<div class="grid" id="products"></div></div></main><script src="/app.js"></script><script>document.getElementById('app').innerHTML=header()+document.getElementById('app').innerHTML+footer();
+(async()=>{
+ const $=id=>document.getElementById(id);
+ let cats=[],all=[];
+ try{[cats,all]=await Promise.all([API.get('/api/categories'),API.get('/api/products')])}catch(e){$('products').innerHTML='<p class="cf-empty">Не удалось загрузить каталог. Обновите страницу.</p>';return}
+ const u=new URL(location);
+ const S={cat:+u.searchParams.get('category')||0,q:u.searchParams.get('q')||'',sort:u.searchParams.get('sort')||'',stock:u.searchParams.get('stock')==='1'};
+ if(!['price_asc','price_desc','name'].includes(S.sort))S.sort='';
+ const total={};all.forEach(p=>{total[p.categoryId]=(total[p.categoryId]||0)+1});
+ let shown=cats.filter(c=>total[c.id]);if(!shown.length)shown=cats;
+ $('cfq').value=S.q;$('cfs').value=S.sort;$('cfa').checked=S.stock;
+ const chip=(id,ic,name,n)=>{const on=S.cat===id;return `<a class="cat${on?' on':''}${n||on?'':' dim'}" href="${id?'/catalog.html?category='+id:'/catalog.html'}" data-c="${id}"><i>${esc(ic||'•')}</i><b>${esc(name)} <small>${n}</small></b></a>`};
+ function base(){const w=S.q.toLowerCase().split(/\s+/).filter(Boolean);return all.filter(p=>{if(S.stock&&!(Number(p.stock)>0))return false;if(!w.length)return true;const t=(p.name+' '+(p.short||'')+' '+(p.sku||'')).toLowerCase();return w.every(x=>t.includes(x))})}
+ function render(){
+  const b=base(),cnt={};b.forEach(p=>{cnt[p.categoryId]=(cnt[p.categoryId]||0)+1});
+  const list=S.cat?b.filter(p=>p.categoryId===S.cat):b.slice();
+  if(S.sort==='price_asc')list.sort((x,y)=>(+x.price||0)-(+y.price||0));
+  else if(S.sort==='price_desc')list.sort((x,y)=>(+y.price||0)-(+x.price||0));
+  else if(S.sort==='name')list.sort((x,y)=>String(x.name).localeCompare(String(y.name),'ru'));
+  const box=$('cats'),sl=box.scrollLeft;
+  box.innerHTML=chip(0,'📦','Все',b.length)+shown.map(c=>chip(c.id,c.icon,c.name,cnt[c.id]||0)).join('');
+  box.scrollLeft=sl;
+  const cur=cats.find(c=>c.id===S.cat);
+  $('cnt').textContent=(cur?cur.name+' · ':'')+'Товаров: '+list.length;
+  $('products').innerHTML=list.map(productCard).join('')||'<div class="cf-empty"><b>Товары не найдены.</b><br>Попробуйте изменить фильтры или нажмите «Сбросить».</div>';
+  $('cfr').hidden=!(S.cat||S.q.trim()||S.sort||S.stock);
+  const q=new URLSearchParams();if(S.cat)q.set('category',S.cat);if(S.q.trim())q.set('q',S.q.trim());if(S.sort)q.set('sort',S.sort);if(S.stock)q.set('stock','1');
+  try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():''))}catch(e){}
+  try{setCart(cart())}catch(e){}
+ }
+ $('cats').addEventListener('click',e=>{const a=e.target.closest('.cat');if(!a)return;e.preventDefault();S.cat=+a.dataset.c||0;render();const on=document.querySelector('.cat.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'})});
+ let tm;$('cfq').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{S.q=e.target.value;render()},150)});
+ $('cfs').addEventListener('change',e=>{S.sort=e.target.value;render()});
+ $('cfa').addEventListener('change',e=>{S.stock=e.target.checked;render()});
+ $('cfr').addEventListener('click',()=>{S.cat=0;S.q='';S.sort='';S.stock=false;$('cfq').value='';$('cfs').value='';$('cfa').checked=false;render()});
+ render();
+})();</script></body></html>
