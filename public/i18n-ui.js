@@ -80,3 +80,38 @@ new MutationObserver(function(){if(busy)return;busy=true;requestAnimationFrame(f
 function init(){ensure();if(document.body)new MutationObserver(upd).observe(document.body,{attributes:true,attributeFilter:['class']})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+/* Тёмная тема: переключатель в шапке и в боковом меню, выбор запоминается в браузере (localStorage boyoutheme). По умолчанию тема светлая.
+   Тема реализована инверсией цветов страницы (фото и видео инвертируются обратно), поэтому не зависит от цветов в отдельных файлах стилей. */
+(function(){
+if(window.__theme||/admin\.html$/.test(location.pathname))return;window.__theme=1;
+var KEY='boyoutheme',ZH=/(?:^|;\s*)lang=zh/.test(document.cookie);
+function get(){try{return localStorage.getItem(KEY)==='dark'}catch(e){return false}}
+function apply(d){document.documentElement.classList.toggle('dark',d)}
+apply(get());
+var st=document.createElement('style');
+st.textContent='html.dark{background:#fff;filter:invert(1) hue-rotate(180deg)}html.dark body{background:#EEF0F3}html.dark img,html.dark video,html.dark iframe,html.dark canvas,html.dark picture,html.dark [style*="background-image"]{filter:invert(1) hue-rotate(180deg)}.dr-theme{margin:8px 16px 4px}.dr-theme button{width:100%;height:44px;border-radius:10px;border:1.5px solid #141A22;background:#fff;font:inherit;font-weight:800;cursor:pointer;color:#141A22;display:flex;align-items:center;justify-content:center;gap:8px}.dr-theme .ic{width:20px;height:20px}';
+(document.head||document.documentElement).appendChild(st);
+var MOON='<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>';
+function label(d){return d?(ZH?'浅色模式':'Светлая тема'):(ZH?'深色模式':'Тёмная тема')}
+function paint(){
+  var d=get(),svg='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+(d?SUN:MOON)+'</svg>';
+  [].forEach.call(document.querySelectorAll('[data-theme-btn]'),function(b){
+    b.setAttribute('title',label(d));b.setAttribute('aria-label',label(d));
+    b.innerHTML=b.getAttribute('data-theme-btn')==='hd'?svg+'<span class="t" translate="no">'+(d?(ZH?'浅色':'Светлая'):(ZH?'深色':'Тёмная'))+'</span>':svg+'<span translate="no">'+label(d)+'</span>'})}
+function toggle(){var d=!get();try{localStorage.setItem(KEY,d?'dark':'light')}catch(e){}apply(d);paint()}
+function ensure(){
+  var tools=document.querySelector('.hd-tools');
+  if(tools&&!document.getElementById('themeBtn')){
+    var a=document.createElement('a');a.id='themeBtn';a.className='hd-tool';a.href='#';a.setAttribute('role','button');a.setAttribute('data-theme-btn','hd');a.setAttribute('translate','no');
+    a.addEventListener('click',function(e){e.preventDefault();toggle()});
+    tools.insertBefore(a,tools.firstChild);paint()}
+  var body=document.querySelector('.dr-body'),anchor=body&&(body.querySelector('.dr-auth')||body.querySelector('.dr-top'));
+  if(anchor&&!body.querySelector('.dr-theme')){
+    var d=document.createElement('div');d.className='dr-theme';d.innerHTML='<button type="button" data-theme-btn="dr"></button>';
+    d.querySelector('button').addEventListener('click',toggle);
+    anchor.parentNode.insertBefore(d,anchor.nextSibling);paint()}}
+var busy=false;
+new MutationObserver(function(){if(busy)return;busy=true;requestAnimationFrame(function(){busy=false;ensure()})}).observe(document.documentElement,{childList:true,subtree:true});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensure);else ensure();
+})();
