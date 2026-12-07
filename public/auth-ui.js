@@ -1,10 +1,11 @@
 /* Регистрация и вход покупателей на сайте: кнопка «Вход / Выход» в шапке и в боковом меню, форма регистрации (логин, пароль, почта, телефон, Telegram — всё обязательно).
-   Заказ, быстрый заказ и предзаказ без входа не отправляются. Подключается сервером на все страницы сайта (lib/i18n.js). */
+   Заказ, быстрый заказ, предзаказ и заявка на коммерческое предложение без входа не отправляются. В корзине добавляется кнопка «Запросить коммерческое предложение».
+   Подключается сервером на все страницы сайта (lib/i18n.js). */
 (function(){
 if(window.__auth||/admin\.html$/.test(location.pathname))return;window.__auth=1;
 var ZH=/(?:^|;\s*)lang=zh/.test(document.cookie);
 function L(r,z){return ZH?z:r}
-var K='boyoucust',PK='boyoucustp',modal=null,of=window.fetch.bind(window);
+var K='boyoucust',PK='boyoucustp',modal=null,qm=null,of=window.fetch.bind(window);
 var NEED=L('Для оформления заказа войдите или зарегистрируйтесь','下单前请先登录或注册');
 function tok(){try{return localStorage.getItem(K)||''}catch(e){return ''}}
 function me(){try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}}
@@ -13,7 +14,7 @@ function wipe(){try{localStorage.removeItem(K);localStorage.removeItem(PK)}catch
 function api(path,data){return of(path,{method:'POST',headers:{'Content-Type':'application/json','X-Customer-Token':tok()},body:JSON.stringify(data||{})}).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok)throw new Error(d.error||L('Ошибка','出错了'));return d})})}
 
 var st=document.createElement('style');
-st.textContent='#authModal{position:fixed;inset:0;z-index:1200;background:rgba(10,15,20,.6);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}.au-box{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:420px;position:relative;max-height:100%;overflow:auto;font-family:inherit;box-sizing:border-box}.au-x{position:absolute;right:12px;top:10px;border:0;background:#F3F4F6;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer}.au-tabs{display:flex;gap:6px;margin:0 0 14px;padding-right:44px}.au-tab{flex:1;border:1px solid #E5E7EB;background:#fff;border-radius:10px;padding:10px;font:inherit;font-weight:800;cursor:pointer;color:#4B5563}.au-tab.on{background:#141A22;color:#fff;border-color:#141A22}.au-note{background:#FFF4EA;color:#9A4A0A;border-radius:10px;padding:10px 12px;font-size:13.5px;margin:0 0 14px}.au-l{display:block;font-weight:700;font-size:13.5px;margin-bottom:10px}.au-l input{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #D9DEE6;border-radius:10px;font:inherit;font-size:16px;font-weight:400;box-sizing:border-box}.au-l input:focus{outline:0;border-color:#FF6A00}.au-err{color:#DC2626;font-weight:700;font-size:13.5px;min-height:18px;margin:2px 0 8px}.au-go{width:100%;height:48px;border:0;border-radius:12px;background:#FF6A00;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.au-go[disabled]{opacity:.6;cursor:default}.dr-auth{margin:12px 16px 4px}.dr-auth small{display:block;color:#6B7280;margin:0 0 6px;font-size:12.5px;text-align:center}.dr-auth small:empty{display:none}.dr-auth button{width:100%;height:44px;border-radius:10px;border:1.5px solid #141A22;background:#fff;font:inherit;font-weight:800;cursor:pointer;color:#141A22}';
+st.textContent='#authModal,#quoteModal{position:fixed;inset:0;z-index:1200;background:rgba(10,15,20,.6);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}.au-box{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:420px;position:relative;max-height:100%;overflow:auto;font-family:inherit;box-sizing:border-box}.au-x{position:absolute;right:12px;top:10px;border:0;background:#F3F4F6;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer}.au-tabs{display:flex;gap:6px;margin:0 0 14px;padding-right:44px}.au-tab{flex:1;border:1px solid #E5E7EB;background:#fff;border-radius:10px;padding:10px;font:inherit;font-weight:800;cursor:pointer;color:#4B5563}.au-tab.on{background:#141A22;color:#fff;border-color:#141A22}.au-note{background:#FFF4EA;color:#9A4A0A;border-radius:10px;padding:10px 12px;font-size:13.5px;margin:0 0 14px}.au-l{display:block;font-weight:700;font-size:13.5px;margin-bottom:10px}.au-l input,.au-l textarea{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #D9DEE6;border-radius:10px;font:inherit;font-size:16px;font-weight:400;box-sizing:border-box}.au-l input:focus,.au-l textarea:focus{outline:0;border-color:#FF6A00}.au-err{color:#DC2626;font-weight:700;font-size:13.5px;min-height:18px;margin:2px 0 8px}.au-go{width:100%;height:48px;border:0;border-radius:12px;background:#FF6A00;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.au-go[disabled]{opacity:.6;cursor:default}.dr-auth{margin:12px 16px 4px}.dr-auth small{display:block;color:#6B7280;margin:0 0 6px;font-size:12.5px;text-align:center}.dr-auth small:empty{display:none}.dr-auth button{width:100%;height:44px;border-radius:10px;border:1.5px solid #141A22;background:#fff;font:inherit;font-weight:800;cursor:pointer;color:#141A22}#quoteBtn{border:1.5px solid #141A22;background:#fff;color:#141A22;font-weight:800;cursor:pointer}';
 (document.head||document.documentElement).appendChild(st);
 
 function paint(){
@@ -32,7 +33,8 @@ function ensure(){
   if(top&&!document.querySelector('.dr-auth')){
     var d=document.createElement('div');d.className='dr-auth';d.setAttribute('translate','no');d.innerHTML='<small></small><button type="button"></button>';
     d.querySelector('button').addEventListener('click',toggle);
-    top.parentNode.insertBefore(d,top.nextSibling);paint()}}
+    top.parentNode.insertBefore(d,top.nextSibling);paint()}
+  quoteBtn()}
 function toggle(){if(tok())out();else open('reg')}
 function out(){
   of('/api/logout',{method:'POST',headers:{'X-Customer-Token':tok()}}).catch(function(){});
@@ -69,14 +71,44 @@ function submit(reg){
   api(reg?'/api/register':'/api/login',d).then(function(r){save(r.token,r.customer);closeM();paint();prefill();document.dispatchEvent(new Event('boyou-auth'))}).catch(function(e){err.textContent=e.message;btn.disabled=false})}
 function prefill(){var c=me();if(!c)return;var p=document.getElementById('cPhone'),n=document.getElementById('cName');if(p&&!p.value)p.value=c.phone||'';if(n&&!n.value)n.value=c.login||''}
 
+/* Заявка на коммерческое предложение по всем товарам из корзины */
+function quoteBtn(){
+  if(!/cart\.html$/.test(location.pathname))return;
+  var go=document.getElementById('go');if(!go||document.getElementById('quoteBtn'))return;
+  var b=document.createElement('button');b.type='button';b.id='quoteBtn';b.className='btn';b.setAttribute('translate','no');
+  b.textContent=L('Запросить коммерческое предложение','索取报价');
+  b.addEventListener('click',openQuote);
+  go.style.gap='10px';go.style.flexWrap='wrap';go.insertBefore(b,go.firstChild)}
+function closeQ(){if(qm){qm.remove();qm=null}}
+function openQuote(){
+  var c=[];try{c=cart()}catch(e){}
+  if(!c.length)return;
+  if(!tok()){open('reg',L('Для заявки на коммерческое предложение войдите или зарегистрируйтесь','提交报价申请前请先登录或注册'));return}
+  closeQ();
+  var n=0;c.forEach(function(i){n+=(+i.qty||0)});
+  qm=document.createElement('div');qm.id='quoteModal';qm.setAttribute('translate','no');
+  qm.addEventListener('mousedown',function(e){if(e.target===qm)closeQ()});
+  qm.innerHTML='<div class="au-box" role="dialog" aria-modal="true"><button type="button" class="au-x" aria-label="'+L('Закрыть','关闭')+'">×</button><h3 style="margin:0 40px 8px 0;font-size:20px">'+L('Заявка на коммерческое предложение','报价申请')+'</h3><p style="margin:0 0 14px;color:#6B7280;font-size:14px">'+L('Позиций: ','品项：')+c.length+L(', всего единиц: ','，总数量：')+n+L('. Менеджер подготовит предложение и свяжется с вами.','。经理将准备报价并与您联系。')+'</p><form novalidate><label class="au-l">'+L('Компания (необязательно)','公司（选填）')+'<input id="qt_company" autocomplete="organization"></label><label class="au-l">'+L('Комментарий (объёмы, сроки, город доставки)','备注（数量、时间、送货城市）')+'<textarea id="qt_comment" rows="3"></textarea></label><p class="au-err" id="qt_err"></p><button class="au-go" type="submit">'+L('Отправить заявку','提交申请')+'</button></form></div>';
+  document.body.appendChild(qm);
+  qm.querySelector('.au-x').onclick=closeQ;
+  qm.querySelector('form').addEventListener('submit',function(e){e.preventDefault();sendQuote(c)})}
+function sendQuote(c){
+  var err=document.getElementById('qt_err'),btn=qm.querySelector('.au-go');err.textContent='';btn.disabled=true;
+  fetch('/api/quotes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:c.map(function(i){return {id:i.id,qty:i.qty}}),company:document.getElementById('qt_company').value.trim(),comment:document.getElementById('qt_comment').value.trim()})})
+  .then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok)throw new Error(d.error||L('Ошибка','出错了'));return d})})
+  .then(function(d){
+    qm.querySelector('.au-box').innerHTML='<div style="text-align:center;padding:12px 0"><b style="display:block;font-size:20px;margin-bottom:8px">'+L('Заявка №','申请 №')+d.id+L(' принята','已接收')+'</b>'+L('Менеджер свяжется с вами по телефону или в Telegram.','经理将通过电话或 Telegram 与您联系。')+'</div><button class="au-go" type="button" id="qt_ok">'+L('Закрыть','关闭')+'</button>';
+    document.getElementById('qt_ok').onclick=closeQ})
+  .catch(function(e){err.textContent=e.message;btn.disabled=false})}
+
 window.fetch=function(u,o){
   try{
     var url=typeof u==='string'?u:((u&&u.url)||''),m=String((o&&o.method)||(u&&u.method)||'GET').toUpperCase();
-    if(m==='POST'&&/\/api\/(orders|preorders)(\?|$)/.test(url)){
+    if(m==='POST'&&/\/api\/(orders|preorders|quotes)(\?|$)/.test(url)){
       var t=tok();
       if(!t){open('reg',NEED);return Promise.resolve(new Response(JSON.stringify({error:NEED,auth:true}),{status:401,headers:{'Content-Type':'application/json'}}))}
       o=Object.assign({},o||{});o.headers=Object.assign({},o.headers||{},{'X-Customer-Token':t});
-      return of(u,o).then(function(r){if(r.status===401){wipe();paint();open('login',NEED)}return r})}
+      return of(u,o).then(function(r){if(r.status===401){wipe();paint();closeQ();open('login',NEED)}return r})}
   }catch(e){}
   return of.apply(null,arguments)};
 
