@@ -81,3 +81,33 @@ input,select,textarea,button{font:inherit}
 .ab-rep{margin:20px 0;background:linear-gradient(135deg,#FFF1E3,#fff 70%);border:1px solid #F3D9C0;border-radius:16px;padding:20px 22px;display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .ab-rep h3{margin:0 0 6px}.ab-acts{display:flex;gap:10px;flex-wrap:wrap}
 .ab-intro{display:grid;grid-template-columns:1.25fr .75fr;gap:20px}.ab-facts{display:grid;gap:10px}.ab-fact{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:14px 16px}.ab-fact b{display:block;font-size:26px;color:var(--acc)}.ab-fact span{color:var(--mut);font-size:13px}
+/* ===== Доработка внешнего вида (общая для всех разделов) ===== */
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),select,textarea{border:1px solid #D5DCE5;border-radius:10px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,106,0,.16)}
+textarea{resize:vertical;line-height:1.45}
+input[type=checkbox],input[type=radio]{accent-color:var(--acc);width:17px;height:17px;vertical-align:-3px;margin:0 6px 0 0;cursor:pointer}
+input[type=file]{font-size:13.5px}
+details>summary{cursor:pointer;padding:4px 0}
+.side{scrollbar-width:thin;scrollbar-color:#3A4B63 transparent}
+.nav{padding:10px 22px;line-height:1.3}
+.nav span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#content{max-width:1320px}
+.section-head{align-items:center}.section-head p{max-width:760px;line-height:1.5}
+.btn{line-height:1.2}
+.card a:not(.btn){color:#C2540A}
+.wys-area{scrollbar-width:thin}
+@media(max-width:760px){
+  .pagehead{margin-bottom:14px}.pagehead h1{font-size:22px}
+  .main{padding:14px 10px 34px}
+  .section-head{flex-direction:column;align-items:stretch;gap:10px}
+  .section-head>div+div,.section-head>.btn{align-self:flex-start}
+  [style*="grid-template-columns:1fr 1fr"],[style*="grid-template-columns:200px 1fr"],[style*="grid-template-columns:repeat(2,1fr)"]{grid-template-columns:1fr!important}
+  #modal{padding:10px 6px!important}
+  #modal>div{padding:16px!important;border-radius:14px!important}
+  .search{min-width:0;width:100%}
+  .top-actions .btn{padding:7px 10px;font-size:13px}
+  .wys-area{padding:14px 14px}
+  .ab-grid,.ab-grid.three,.ab-intro{grid-template-columns:1fr}
+  .per .rev{font-size:22px}
+}
