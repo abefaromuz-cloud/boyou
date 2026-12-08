@@ -2,9 +2,10 @@
 .nav-site{display:none}
 #sideBack{display:none}
 @media(max-width:900px){
+  html.menu-open,html.menu-open body{overflow:hidden}
   .topbar{height:56px;gap:8px;padding:0 10px}
   .shell{min-height:calc(100vh - 56px)}
-  .side{top:56px;height:calc(100vh - 56px);width:min(280px,84vw);left:-300px;z-index:60;overscroll-behavior:contain}
+  .side{position:fixed;top:56px;bottom:0;height:auto;width:min(280px,84vw);left:-300px;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
   .side.open{left:0}
   #sideBack.on{display:block;position:fixed;inset:56px 0 0 0;background:rgba(10,15,20,.5);z-index:55}
   .burger{flex:none;padding:4px 6px;line-height:1}
