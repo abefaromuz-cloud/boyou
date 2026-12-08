@@ -1,0 +1,30 @@
+/* Мобильная адаптация админки (подключается после admin.css). Шапка, меню, поля и кнопки на телефоне. */
+.nav-site{display:none}
+#sideBack{display:none}
+@media(max-width:900px){
+  .topbar{height:56px;gap:8px;padding:0 10px}
+  .shell{min-height:calc(100vh - 56px)}
+  .side{top:56px;height:calc(100vh - 56px);width:min(280px,84vw);left:-300px;z-index:60;overscroll-behavior:contain}
+  .side.open{left:0}
+  #sideBack.on{display:block;position:fixed;inset:56px 0 0 0;background:rgba(10,15,20,.5);z-index:55}
+  .burger{flex:none;padding:4px 6px;line-height:1}
+  .brand{min-width:0;flex:0 1 auto;gap:8px;font-size:16px}
+  .brand span{width:32px;height:32px;border-radius:9px;flex:none}
+  .brand b{white-space:nowrap}
+  .top-actions{flex:none;gap:6px;align-items:center}
+  .top-actions>a.btn{display:none}
+  .top-actions .btn{min-height:34px;padding:6px 10px;font-size:12.5px;border-radius:8px;white-space:nowrap}
+  .top-actions .lang-sw{font-size:12px}
+  .top-actions .lang-sw button{padding:6px 9px}
+  .nav-site{display:flex}
+  .nav{padding:12px 22px}
+}
+@media(max-width:340px){.brand b{display:none}}
+@media(max-width:760px){
+  input,select,textarea{font-size:16px!important}
+  .btn{min-height:38px}
+  .login-card{padding:24px}
+  .kpi{padding:14px}
+  .box,.per{padding:14px 16px}
+  .card[style*="padding:24px"]{padding:16px!important}
+}
