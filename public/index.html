@@ -31,7 +31,7 @@
 .sb.t1{background:linear-gradient(135deg,#FF6A00,#FF9A3D)}
 .sb.t2{background:#E9EEF5;color:#141A22}.sb.t2 span{color:var(--accent)}
 .sb.sk{pointer-events:none}
-.perks{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #E5E7EB;border-radius:14px;margin-top:22px}
+.perks{display:grid;grid-template-columns:repeat(var(--pn,4),1fr);background:#fff;border:1px solid #E5E7EB;border-radius:14px;margin-top:22px}
 .perk{display:flex;gap:14px;align-items:center;padding:20px 22px;border-left:1px solid #EEF0F3}.perk:first-child{border-left:0}
 .perk .ic{width:36px;height:36px;color:var(--accent);stroke-width:1.5}
 .perk b{display:block;font-size:15px}.perk small{display:block;color:#6B7280;font-size:13px;line-height:1.35;margin-top:2px}
@@ -70,13 +70,10 @@
  #products{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}}
 </style></head><body><div id="app"></div>
 <section class="home-top"><div class="container"><div class="home-grid"><div class="slider loading" id="slider"><div id="slides"></div><button class="sl-arr sl-prev" id="slPrev" aria-label="Назад">‹</button><button class="sl-arr sl-next" id="slNext" aria-label="Вперёд">›</button><div class="dots" id="dots"></div></div><div class="side" id="side"><div class="sb sk loading"></div><div class="sb sk loading"></div><div class="sb sk loading"></div></div></div>
-<div class="perks"><div class="perk"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><div><b>Официальный представитель</b><small>Оригинальная продукция BOYOU</small></div></div><div class="perk"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><div><b>Доставка по России</b><small>Службой доставки или самовывоз</small></div></div><div class="perk"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><div><b>Личный менеджер</b><small>Поможет подобрать материалы</small></div></div><div class="perk"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg><div><b>Склад в России</b><small>Отгрузка из наличия</small></div></div></div></div></section>
-<section class="sec" id="catalog"><div class="container"><div class="sec-head"><div><span class="eyebrow">Популярное</span><h2>Товары</h2><p>Актуальные цены и остатки склада</p></div><div class="head-tabs"><div id="tabs"><button class="tab on" data-f="all">Все</button><button class="tab" data-f="hit">Лидеры продаж</button><button class="tab" data-f="new">Новинки</button></div></div></div><div class="grid" id="products"></div><div class="sec-foot"><a class="btn btn-light" href="/catalog.html">Смотреть весь каталог</a></div></div></section>
-<section class="section" style="padding-bottom:0"><div class="container two"><div><span class="kicker">О продукции</span><h2 style="font-size:clamp(26px,3.2vw,38px);margin:14px 0 12px;letter-spacing:-.7px">Стабильное качество для профессиональной работы</h2><p>Полиуретановые клеи и герметики для автомобильных стёкол, праймеры для подготовки поверхностей и материалы для сопутствующих работ. Подбор состава под вашу задачу поможет сделать менеджер.</p><a class="btn btn-primary" href="/page-about.html">О нас</a></div><div class="values" style="grid-template-columns:1fr 1fr"><div class="value"><i>✅</i><h3>Оригинал</h3><p>Продукция от официального представителя.</p></div><div class="value"><i>💰</i><h3>Оптовые условия</h3><p>Особые цены для автосервисов и партнёров.</p></div><div class="value"><i>📦</i><h3>Склад</h3><p>Быстрая отгрузка из наличия.</p></div><div class="value"><i>🛠️</i><h3>Поддержка</h3><p>Помощь с подбором и применением.</p></div></div></div></section>
-<section class="section" style="padding-bottom:0"><div class="container"><div class="section-head"><div><h2>Где применяется</h2></div></div><div class="chips"><span class="chip">Автостёкла</span><span class="chip">Коммерческий транспорт</span><span class="chip">Строительство</span><span class="chip">Производство</span><span class="chip">Судостроение</span></div></div></section>
-<section class="section" style="padding-bottom:0"><div class="container b2b"><div class="b2b-inner"><div><span class="kicker">B2B</span><h2>BOYOU для профессионалов</h2><p>Особые условия для автосервисов, служб доставки и оптовых клиентов официального представителя BOYOU в России.</p><a class="btn btn-primary" href="/page-partners.html">Стать партнёром</a></div><div class="promos"><div class="promo"><h4>Особые цены</h4><p>Условия зависят от объёма заказа.</p></div><div class="promo"><h4>Личный менеджер</h4><p>Поможет с подбором и расчётом.</p></div><div class="promo"><h4>Склад в России</h4><p>Отгрузка из наличия.</p></div></div></div></div></section>
-<section class="section"><div class="container"><div class="section-head"><div><h2>Как заказать</h2></div></div><div class="steps"><div class="step"><b>1</b><h3>Выберите товар</h3><p style="color:#6B7280;margin:0">Добавьте нужные позиции в корзину.</p></div><div class="step"><b>2</b><h3>Оформите заказ</h3><p style="color:#6B7280;margin:0">Оставьте контакты — менеджер свяжется с вами.</p></div><div class="step"><b>3</b><h3>Получите товар</h3><p style="color:#6B7280;margin:0">Доставка службой доставки или самовывоз.</p></div></div></div></section>
-<script src="/app.js"></script><script>document.getElementById('app').innerHTML=header();
+<div class="perks" id="perks"></div></div></section>
+<section class="sec" id="catalog"><div class="container"><div class="sec-head"><div><span class="eyebrow" id="hEyebrow"></span><h2 id="hTitle"></h2><p id="hSub"></p></div><div class="head-tabs"><div id="tabs"><button class="tab on" data-f="all">Все</button><button class="tab" data-f="hit">Лидеры продаж</button><button class="tab" data-f="new">Новинки</button></div></div></div><div class="grid" id="products"></div><div class="sec-foot"><a class="btn btn-light" id="hMore" href="/catalog.html"></a></div></div></section>
+<div id="homeBlocks" style="padding-bottom:64px"></div>
+<script src="/app.js"></script><script src="/home-defaults.js"></script><script>document.getElementById('app').innerHTML=header();
 const rich=s=>esc(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/&lt;br\s*\/?&gt;/g,'<br>');
 const DEFAULT_CTAS=[{label:'Перейти в каталог',url:'/catalog.html'},{label:'Стать партнёром',url:'/page-partners.html'}];
 const DEFAULT_SLIDE={image:'/img/hero.jpg',kicker:'Официальный представитель BOYOU',title:'Клей и материалы для <b>вклейки</b> автостёкол',lead:'Полиуретановые клеи-герметики, праймеры, наборы для вклейки и тонировочные плёнки для автосервисов и частных покупателей.',ctas:DEFAULT_CTAS};
@@ -104,11 +101,36 @@ let ALL=[];
 function drawProducts(f){const list=(f==='all'?ALL:ALL.filter(p=>p.badge===f));document.getElementById('products').innerHTML=list.slice(0,8).map(productCard).join('')||'<p style="grid-column:1/-1;color:#6B7280">В этой подборке пока нет товаров.</p>'}
 function drawTabs(){const n=f=>f==='all'?ALL.length:ALL.filter(p=>p.badge===f).length;document.querySelectorAll('#tabs .tab').forEach(t=>{const c=n(t.dataset.f);t.querySelector('em')&&t.querySelector('em').remove();if(c)t.insertAdjacentHTML('beforeend',`<em>${c}</em>`)})}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));b.classList.add('on');drawProducts(b.dataset.f)});
+/* Блоки главной: тексты из админки (/api/home), при отсутствии — стандартные из home-defaults.js */
+let HOME=null;const ZHL=/(?:^|;\s*)lang=zh/.test(document.cookie);
+function hb(id){const d=HOME_DEFAULTS.blocks[id],s=(HOME&&HOME.blocks&&HOME.blocks[id])||{};return{visible:s.visible!==false,ru:Object.assign({},d.ru,s.ru||{}),zh:s.zh||{}}}
+function hv(b,k){const z=ZHL&&b.zh[k]&&String(b.zh[k]).trim();return z||b.ru[k]||''}
+function hrows(s){return String(s||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>l.split('|').map(x=>x.trim()))}
+const PIC=['<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>','<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>','<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'];
+function drawTop(){
+ const P=hb('perks'),pr=P.visible?hrows(hv(P,'items')).slice(0,4):[],pe=document.getElementById('perks');
+ if(pr.length){pe.style.display='';pe.style.setProperty('--pn',pr.length);pe.innerHTML=pr.map((r,i)=>`<div class="perk"><svg class="ic" viewBox="0 0 24 24">${PIC[i%4]}</svg><div><b>${esc(r[0])}</b><small>${esc(r[1]||'')}</small></div></div>`).join('')}else pe.style.display='none';
+ const H=hb('head'),set=(id,v)=>{const e=document.getElementById(id);if(!e)return;e.textContent=v;e.style.display=v?'':'none'};
+ set('hEyebrow',hv(H,'eyebrow'));set('hTitle',hv(H,'title'));set('hSub',hv(H,'subtitle'));set('hMore',hv(H,'more'))}
+function secAbout(){const b=hb('about');if(!b.visible)return '';const k=hv(b,'kicker'),t=hv(b,'title'),x=hv(b,'text'),bt=hv(b,'btn'),u=b.ru.url;
+ return `<section class="section" style="padding-bottom:0"><div class="container two"><div>${k?`<span class="kicker">${esc(k)}</span>`:''}${t?`<h2 style="font-size:clamp(26px,3.2vw,38px);margin:14px 0 12px;letter-spacing:-.7px">${esc(t)}</h2>`:''}${x?`<p style="white-space:pre-line">${esc(x)}</p>`:''}${bt&&u?`<a class="btn btn-primary" href="${esc(safeUrl(u))}">${esc(bt)}</a>`:''}</div><div class="values" style="grid-template-columns:1fr 1fr">${hrows(hv(b,'items')).map(r=>`<div class="value"><i>${esc(r[0])}</i><h3>${esc(r[1]||'')}</h3><p>${esc(r[2]||'')}</p></div>`).join('')}</div></div></section>`}
+function secUses(){const b=hb('uses');if(!b.visible)return '';const t=hv(b,'title');
+ return `<section class="section" style="padding-bottom:0"><div class="container">${t?`<div class="section-head"><div><h2>${esc(t)}</h2></div></div>`:''}<div class="chips">${hrows(hv(b,'items')).map(r=>`<span class="chip">${esc(r[0])}</span>`).join('')}</div></div></section>`}
+function secB2b(){const b=hb('b2b');if(!b.visible)return '';const k=hv(b,'kicker'),t=hv(b,'title'),x=hv(b,'text'),bt=hv(b,'btn'),u=b.ru.url;
+ return `<section class="section" style="padding-bottom:0"><div class="container b2b"><div class="b2b-inner"><div>${k?`<span class="kicker">${esc(k)}</span>`:''}${t?`<h2>${esc(t)}</h2>`:''}${x?`<p style="white-space:pre-line">${esc(x)}</p>`:''}${bt&&u?`<a class="btn btn-primary" href="${esc(safeUrl(u))}">${esc(bt)}</a>`:''}</div><div class="promos">${hrows(hv(b,'items')).map(r=>`<div class="promo"><h4>${esc(r[0])}</h4><p>${esc(r[1]||'')}</p></div>`).join('')}</div></div></div></section>`}
+function secSteps(){const b=hb('steps');if(!b.visible)return '';const t=hv(b,'title');
+ return `<section class="section" style="padding-bottom:0"><div class="container">${t?`<div class="section-head"><div><h2>${esc(t)}</h2></div></div>`:''}<div class="steps">${hrows(hv(b,'items')).map((r,i)=>`<div class="step"><b>${i+1}</b><h3>${esc(r[0])}</h3><p style="color:#6B7280;margin:0">${esc(r[1]||'')}</p></div>`).join('')}</div></div></section>`}
+function drawLower(){
+ const fn={about:secAbout,uses:secUses,b2b:secB2b,steps:secSteps},order=[];
+ (HOME&&Array.isArray(HOME.order)?HOME.order:[]).concat(HOME_DEFAULTS.order).forEach(id=>{if(fn[id]&&!order.includes(id))order.push(id)});
+ document.getElementById('homeBlocks').innerHTML=order.map(id=>fn[id]()).join('')}
+drawTop();
 (async()=>{
  const get=u=>API.get(u).catch(()=>null);
- const pBanners=get('/api/banners'),pPromos=get('/api/promo-cards'),pProds=get('/api/products');
+ const pBanners=get('/api/banners'),pPromos=get('/api/promo-cards'),pProds=get('/api/products'),pHome=get('/api/home');
  pBanners.then(b=>drawSlides(Array.isArray(b)?b.filter(x=>x.active!==false):[]));
  pPromos.then(p=>drawSide(Array.isArray(p)?p:[]));
+ pHome.then(h=>{HOME=h&&typeof h==='object'?h:null;drawTop();drawLower()});
  const prods=await pProds;
  ALL=Array.isArray(prods)?prods:[];
  drawTabs();drawProducts('all');setCart(cart())})();</script></body></html>
