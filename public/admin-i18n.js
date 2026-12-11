@@ -1,8 +1,8 @@
-/* Раздел «Переводы (中文)»: китайские тексты для товаров, категорий, баннеров и промо-карточек. Подключается после admin.js. */
+/* Раздел «Переводы (中文)»: китайские тексты для товаров, категорий, баннеров, промо-карточек и страниц (вкладка «Страницы» рисуется из admin-pageszh.js). Подключается после admin.js. */
 (function(){
 const g=id=>document.getElementById(id);
 let SRC={},TR={},TAB='products',Q='';
-const TABS=[['products','Товары'],['categories','Категории'],['banners','Баннеры'],['promoCards','Промо-карточки']];
+const TABS=[['products','Товары'],['categories','Категории'],['banners','Баннеры'],['promoCards','Промо-карточки'],['pages','Страницы']];
 const F={
  products:[['name','Название на китайском',0],['short','Краткое описание на китайском',0],['description','Описание на китайском',1],['specs','Характеристики на китайском',1],['color','Цвет на китайском',0],['volume','Объём на китайском',0],['weight','Вес на китайском',0],['pack','Упаковка на китайском',0]],
  categories:[['name','Название на китайском',0]],
@@ -18,8 +18,9 @@ function item(k,x){const t=(TR[k]||{})[x.id]||{};
 function list(){const arr=SRC[TAB]||[],q=Q.toLowerCase().trim();
  const L=arr.filter(x=>!q||(ttl(TAB,x)+' '+(x.name||'')).toLowerCase().includes(q));
  g('tr_list').innerHTML=L.map(x=>item(TAB,x)).join('')||'<p style="color:#6B7280">Ничего не найдено.</p>'}
-function shell(){const n=k=>(SRC[k]||[]).filter(x=>done(k,x.id)).length;
- g('content').innerHTML=`<div class="section-head"><div><h2>Переводы (中文)</h2><p>Китайские тексты для сайта. Если поле пустое, на китайской версии показывается русский текст.</p></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">${TABS.map(([k,t])=>`<button type="button" class="btn ${TAB===k?'btn-primary':'btn-light'}" style="${sbtn}" onclick="trTab('${k}')">${t} · ${n(k)}/${(SRC[k]||[]).length}</button>`).join(' ')}</div><input placeholder="Поиск по названию или артикулу" value="${esc(Q)}" oninput="trSearch(this.value)" style="width:100%;max-width:460px;padding:11px;border:1px solid #E5E7EB;border-radius:10px;font:inherit;margin-bottom:18px"><div id="tr_list"></div>`;list()}
+function shell(){const n=k=>(SRC[k]||[]).filter(x=>done(k,x.id)).length,P=TAB==='pages';
+ g('content').innerHTML=`<div class="section-head"><div><h2>Переводы (中文)</h2><p>Китайские тексты для сайта. Если поле пустое, на китайской версии показывается русский текст.</p></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">${TABS.map(([k,t])=>`<button type="button" class="btn ${TAB===k?'btn-primary':'btn-light'}" style="${sbtn}" onclick="trTab('${k}')">${t}${k==='pages'?'':` · ${n(k)}/${(SRC[k]||[]).length}`}</button>`).join(' ')}</div>${P?'':`<input placeholder="Поиск по названию или артикулу" value="${esc(Q)}" oninput="trSearch(this.value)" style="width:100%;max-width:460px;padding:11px;border:1px solid #E5E7EB;border-radius:10px;font:inherit;margin-bottom:18px">`}<div id="tr_list"></div>`;
+ if(P){if(window.pzMount)window.pzMount(g('tr_list'));else g('tr_list').innerHTML='<p style="color:#DC2626">Редактор страниц не загрузился. Обновите страницу (Ctrl+F5).</p>'}else list()}
 async function load(){g('content').innerHTML='<p>Загрузка…</p>';const d=await api('/api/admin/i18n');SRC=d.src||{};TR=d.tr||{};shell()}
 const _sec=window.showSection;
 window.showSection=async function(t){if(t!=='i18n')return _sec.apply(this,arguments);

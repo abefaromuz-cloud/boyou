@@ -1,16 +1,16 @@
-/* Раздел «Страницы (中文)» в админке: китайские заголовок, подзаголовок, текст и SEO-поля страниц (см. lib/pageszh.js).
-   Текст страницы редактируется тем же визуальным редактором (WYS из editor.js), что и раздел «Страницы». */
+/* Вкладка «Страницы» в разделе «Переводы (中文)»: китайские заголовок, подзаголовок, текст и SEO-поля страниц (см. lib/pageszh.js).
+   Вкладку вызывает admin-i18n.js через window.pzMount(элемент). Текст страницы редактируется тем же визуальным редактором (WYS из editor.js), что и раздел «Страницы». */
 (function(){
-var PAGES=[],ZH={},CUR='',ED=null;
+var PAGES=[],ZH={},CUR='',ED=null,HOST=null;
 var F=[['title','Заголовок','i'],['subtitle','Подзаголовок','i'],['body','Текст страницы','b'],['seoTitle','SEO: заголовок (title)','i'],['seoDescription','SEO: описание (description)','t']];
 function say(t,bad){var m=document.getElementById('pzMsg');if(m){m.style.color=bad?'#DC2626':'#166534';m.textContent=t||''}}
 function cur(){for(var i=0;i<PAGES.length;i++)if(PAGES[i].slug===CUR)return PAGES[i];return null}
 function draw(){
-  var c=document.getElementById('content');if(!c)return;
+  var c=HOST;if(!c||!document.body.contains(c))return;
   ED=null;
   var p=cur(),z=ZH[CUR]||{};
   var chips=PAGES.map(function(x){var zz=ZH[x.slug];return '<button type="button" class="btn '+(x.slug===CUR?'btn-primary':'btn-light')+'" onclick="pzSel(\''+x.slug+'\')">'+esc(x.title)+(zz?(zz.draft?' · черновик':' ✓'):'')+'</button>'}).join('');
-  var h='<style>#pzBodyHost [data-a=image]{display:none}</style><div class="section-head"><div><p>Китайские тексты страниц сайта. Если поле оставить пустым, на китайской версии покажется русский текст.</p></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">'+chips+'</div>';
+  var h='<style>#pzBodyHost [data-a=image]{display:none}</style><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">'+chips+'</div>';
   if(!p){c.innerHTML=h+'<p style="color:#6B7280">Страниц пока нет.</p>';return}
   h+='<div class="card" style="padding:22px">';
   if(z.draft)h+='<div style="background:#FFF4EA;color:#9A4A0A;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:16px">Это черновой перевод. Проверьте его (лучше с носителем языка) и нажмите «Сохранить» — пометка «черновик» исчезнет. На сайте он уже показывается.</div>';
@@ -42,11 +42,7 @@ async function load(){
   PAGES=await Promise.all(list.map(function(x){return api('/api/pages/'+x.slug).then(function(p){p.slug=x.slug;return p}).catch(function(){return{slug:x.slug,title:x.title}})}));
   ZH=(await api('/api/admin/pages-zh')).zh||{};
   if(!CUR||!PAGES.some(function(p){return p.slug===CUR}))CUR=PAGES[0]?PAGES[0].slug:''}
-window.addEventListener('load',function(){
-  var s=window.showSection;if(typeof s!=='function')return;
-  window.showSection=async function(t){
-    if(t!=='pageszh')return s.apply(this,arguments);
-    await s.call(this,t);
-    var pt=document.getElementById('pageTitle');if(pt){pt.textContent='Страницы (中文)';setTimeout(function(){pt.textContent='Страницы (中文)'},0)}
-    try{await load();draw()}catch(e){document.getElementById('content').innerHTML='<p style="color:#DC2626">'+esc(e.message)+'</p>'}}});
+window.pzMount=async function(el){
+  HOST=el;el.innerHTML='<p>Загрузка…</p>';
+  try{await load();draw()}catch(e){if(HOST===el)el.innerHTML='<p style="color:#DC2626">'+esc(e.message)+'</p>'}};
 })();
